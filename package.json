@@ -1,0 +1,12 @@
+{
+  "name": "maplem-lookup",
+  "version": "1.0.0",
+  "description": "메이플스토리M 캐릭터/랭킹 조회 사이트 (NEXON Open API)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

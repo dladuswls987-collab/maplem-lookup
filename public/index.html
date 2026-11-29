@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="mint">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>메이플M 조회</title>
+<style>
+  /* ===== 테마 (모두 글자 대비를 높게 맞춤) ===== */
+  [data-theme="clean"]  { --bg:#f4f6f9; --card:#ffffff; --ink:#151a21; --sub:#4a5563; --line:#dde2e9; --accent:#2563eb; --accent-ink:#fff; --soft:#eef2f8; --tag:#e8efff; }
+  [data-theme="dark"]   { --bg:#14171c; --card:#1d222a; --ink:#eef1f5; --sub:#b3bcc8; --line:#323a45; --accent:#f2a93b; --accent-ink:#1a1306; --soft:#262c35; --tag:#3a3020; }
+  [data-theme="maple"]  { --bg:#fbf4ea; --card:#fffdf9; --ink:#2b1c10; --sub:#6a5440; --line:#ecdcc6; --accent:#c9530f; --accent-ink:#fff; --soft:#f7ead8; --tag:#fde3cf; }
+  [data-theme="mint"]   { --bg:#e3f1ec; --card:#ffffff; --ink:#0a231e; --sub:#2c4a43; --line:#b5d3c8; --accent:#087258; --accent-ink:#fff; --soft:#eef7f3; --tag:#c9eadf; }
+  [data-theme="lavender"] { --bg:#f2effa; --card:#fdfcff; --ink:#221a38; --sub:#554b70; --line:#e0daf0; --accent:#5b3fd0; --accent-ink:#fff; --soft:#ebe6f8; --tag:#e6e0fb; }
+  [data-theme="night"]  { --bg:#0f1626; --card:#18223a; --ink:#e9eefb; --sub:#aab6d3; --line:#2b3757; --accent:#6aa8ff; --accent-ink:#0b1426; --soft:#202b47; --tag:#203559; }
+
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+         background:var(--bg); color:var(--ink); font-size:16px; line-height:1.55; transition:background .2s, color .2s; }
+  header { max-width:980px; margin:0 auto; padding:26px 20px 6px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  h1 { margin:0; font-size:28px; letter-spacing:-0.5px; }
+  h1 span { color:var(--accent); }
+  .themes { display:flex; gap:6px; flex-wrap:wrap; }
+  .themes button { display:flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--card); color:var(--ink);
+                   padding:6px 11px; border-radius:999px; cursor:pointer; font-size:13px; }
+  .themes button.on { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; font-weight:600; }
+  .dot { width:14px; height:14px; border-radius:50%; border:2px solid var(--sub); }
+
+  main { max-width:980px; margin:0 auto; padding:10px 20px 40px; }
+  .tabs { display:flex; gap:6px; margin:12px 0; }
+  .tabs button { border:1px solid var(--line); background:var(--card); color:var(--ink); padding:8px 18px; border-radius:999px; cursor:pointer; font-size:15px; }
+  .tabs button.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
+
+  form { display:flex; flex-wrap:wrap; gap:8px; background:var(--card); padding:14px; border-radius:14px; border:1px solid var(--line); }
+  input, select { padding:12px 13px; border:1.5px solid var(--line); border-radius:10px; font-size:16px; background:var(--card); color:var(--ink); min-width:0; }
+  input:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  input[name=name] { flex:1 1 200px; }
+  form button { padding:12px 24px; border:0; border-radius:10px; background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:16px; cursor:pointer; }
+
+  .recent { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center; font-size:14px; color:var(--sub); font-weight:600; }
+  .recent button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:5px 12px; cursor:pointer; font-size:14px; font-weight:600; }
+  .recent button small { color:var(--sub); }
+
+  .panel { display:none; } .panel.on { display:block; }
+  .card { background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:20px; margin-top:14px; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+  .card h2 { margin:0 0 14px; font-size:19px; font-weight:800; }
+  .profile { display:flex; gap:18px; align-items:center; }
+  .profile img { width:110px; height:110px; object-fit:contain; background:var(--soft); border-radius:14px; }
+  .profile .name { font-size:28px; font-weight:800; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .tag { background:var(--tag); color:var(--ink); border-radius:8px; padding:4px 11px; font-size:15px; font-weight:700; }
+  .profile .meta { color:var(--sub); font-size:15px; font-weight:500; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:4px 18px; }
+  .row { display:flex; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); font-size:16px; }
+  .row span { color:var(--sub); font-weight:500; }
+  .row b { font-weight:800; text-align:right; font-size:17px; }
+
+  .items { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:10px; }
+  .item { border:1.5px solid var(--line); border-radius:12px; padding:10px; display:flex; gap:10px; align-items:center; font-size:15px; background:var(--soft); }
+  .item img { width:44px; height:44px; object-fit:contain; flex-shrink:0; }
+  .item > div { min-width:0; }
+  .iname { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item small { color:var(--sub); display:block; font-size:13.5px; font-weight:500; }
+
+  .matches { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:10px; }
+  .match { display:flex; gap:10px; align-items:center; border:1.5px solid var(--line); background:var(--soft); color:var(--ink);
+           border-radius:12px; padding:12px; cursor:pointer; text-align:left; font-size:16px; }
+  .match:hover { border-color:var(--accent); }
+  .match img { width:52px; height:52px; object-fit:contain; }
+  .match small { color:var(--sub); display:block; font-weight:500; }
+
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:11px 8px; border-bottom:1px solid var(--line); font-size:16px; }
+  th { color:var(--sub); font-weight:700; font-size:15px; }
+  td a { color:var(--accent); cursor:pointer; text-decoration:none; font-weight:600; }
+  .msg { color:var(--sub); padding:22px; text-align:center; }
+  .err { color:#d93a2b; font-weight:600; }
+
+  /* ===== 아이템 상세 창 ===== */
+  .item { cursor:pointer; transition:border-color .15s, transform .15s; }
+  .item:hover { border-color:var(--accent); transform:translateY(-1px); }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .modal-bg.on { display:flex; }
+  .modal { background:var(--card); color:var(--ink); border-radius:18px; width:100%; max-width:460px; max-height:88vh; overflow:auto;
+           border:1.5px solid var(--line); box-shadow:0 20px 50px rgba(0,0,0,.25); }
+  .m-head { display:flex; gap:14px; align-items:center; padding:20px; border-bottom:1.5px solid var(--line); position:sticky; top:0; background:var(--card); }
+  .m-head img { width:64px; height:64px; object-fit:contain; background:var(--soft); border-radius:12px; padding:6px; }
+  .m-head h3 { margin:0 0 6px; font-size:20px; font-weight:800; }
+  .m-close { margin-left:auto; align-self:flex-start; border:0; background:var(--soft); color:var(--ink); width:34px; height:34px; border-radius:50%; font-size:18px; cursor:pointer; }
+  .m-body { padding:6px 20px 20px; }
+  .m-sec { margin-top:16px; }
+  .m-sec h4 { margin:0 0 8px; font-size:15px; font-weight:800; display:flex; align-items:center; gap:8px; }
+  .m-opt { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .m-opt span { color:var(--sub); font-weight:500; }
+  .m-opt b { font-weight:800; text-align:right; }
+  .grade { font-size:12px; font-weight:800; padding:2px 8px; border-radius:6px; color:#fff; }
+  .g-rare { background:#2f7fd1; } .g-epic { background:#8a3fd1; } .g-unique { background:#d9a400; color:#2a1f00; } .g-legendary { background:#2ea44f; }
+  .g-blue { background:#2f7fd1; } .g-purple { background:#8a3fd1; } .g-orange { background:#e27a12; }
+  .star { color:#e0a400; font-weight:800; }
+
+  /* ===== 아이템 툴팁 ===== */
+  .tip-top { text-align:center; padding:22px 20px 16px; border-bottom:1.5px solid var(--line); position:relative; }
+  .tip-top .m-close { position:absolute; right:14px; top:14px; }
+  .tip-name { font-size:21px; font-weight:800; margin:0 0 4px; padding:0 34px; }
+  .tip-grade { font-size:14px; font-weight:700; }
+  .tip-art { width:132px; height:132px; margin:14px auto 10px; border-radius:18px; display:flex; align-items:center; justify-content:center;
+             background:radial-gradient(circle, var(--card) 0%, var(--soft) 70%); border:3px solid var(--gcol, var(--line)); }
+  .tip-art img { width:96px; height:96px; object-fit:contain; image-rendering:pixelated; }
+  .stars { display:flex; flex-wrap:wrap; justify-content:center; gap:2px 8px; font-size:15px; letter-spacing:1px; margin:6px 0 2px; }
+  .stars .on { color:#e9b200; } .stars .off { color:var(--line); }
+  .tip-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:8px; }
+  .chip { font-size:13px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--soft); border:1px solid var(--line); }
+  .chip.no { color:var(--sub); text-decoration:line-through; font-weight:500; }
+  .raw { margin-top:16px; font-size:13px; }
+  .raw summary { cursor:pointer; color:var(--sub); font-weight:600; }
+  .raw pre { white-space:pre-wrap; word-break:break-all; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:10px; max-height:240px; overflow:auto; }
+  .item[data-g] { border-left:5px solid var(--gcol); }
+
+  /* ===== 넓은 툴팁 레이아웃 (한 화면에 보이게) ===== */
+  .modal.wide { max-width:1040px; max-height:94vh; display:grid; grid-template-columns:320px 1fr; overflow:hidden; }
+  .wide .tip-side { border-right:1.5px solid var(--line); overflow:auto; }
+  .wide .tip-top { border-bottom:1.5px solid var(--line); }
+  .wide .tip-side .m-body { padding-top:0; }
+  .wide .tip-main { overflow:auto; padding:14px 22px 20px; column-count:2; column-gap:26px; }
+  .wide .tip-main .m-sec, .wide .tip-main details, .wide .tip-main .msg { break-inside:avoid; }
+  .wide .tip-main .m-sec:first-child { margin-top:4px; }
+  .wide .m-opt { padding:6px 0; font-size:15px; }
+  @media (max-width:820px) {
+    .modal.wide { grid-template-columns:1fr; overflow:auto; }
+    .wide .tip-side { border-right:0; overflow:visible; }
+    .wide .tip-main { column-count:1; overflow:visible; }
+  }
+
+  .ptabs { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 14px; }
+  .ptabs button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); padding:7px 14px; border-radius:10px; cursor:pointer; font-size:14px; font-weight:600; }
+  .ptabs button.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+
+  /* ===== 접속 상태 ===== */
+  .status { display:inline-flex; align-items:center; gap:7px; font-weight:800; font-size:15px; padding:4px 12px; border-radius:999px; margin-left:10px; vertical-align:middle; }
+  .status::before { content:""; width:10px; height:10px; border-radius:50%; background:currentColor; }
+  .status.on { color:#1f9d55; background:color-mix(in srgb, #1f9d55 15%, transparent); }
+  .status.on::before { box-shadow:0 0 0 0 currentColor; animation:pulse 1.6s infinite; }
+  .status.off { color:var(--sub); background:var(--soft); }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(31,157,85,.6); } 100% { box-shadow:0 0 0 8px rgba(31,157,85,0); } }
+  /* ===== 추가 정보 탭 ===== */
+  .xgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:10px; }
+  .xcard { border:1.5px solid var(--line); background:var(--soft); border-radius:12px; padding:12px; }
+  .xcard .xh { display:flex; gap:10px; align-items:center; margin-bottom:6px; }
+  .xcard .xh img { width:44px; height:44px; object-fit:contain; image-rendering:pixelated; flex-shrink:0; }
+  .xcard .xh b { font-size:15.5px; }
+  .xcard .m-opt { font-size:14px; padding:4px 0; }
+  .xsum { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .xsum .tag { font-size:15px; }
+  .xsub { margin:18px 0 10px; font-size:16px; font-weight:800; }
+
+  /* ===== 추가 정보 정리 ===== */
+  .xgrid { grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px),1fr)) !important; gap:12px !important; align-items:start; }
+  .xcard { background:var(--card) !important; padding:14px 16px !important; }
+  .xcard .xh { margin-bottom:8px; }
+  .xh b { display:block; font-size:16px; }
+  .xgrades { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; font-size:12.5px; color:var(--sub); font-weight:600; }
+  .xgrades .tag { font-size:12px; padding:2px 7px; }
+  .xdesc { margin:0 0 8px; color:var(--sub); font-size:13.5px; line-height:1.5; }
+  .xlabel { margin:12px 0 4px; font-size:13.5px; font-weight:800; color:var(--accent); }
+  .xin { background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:4px; }
+  .xin .m-opt:last-child, .xcard .m-opt:last-child { border-bottom:0; }
+  .xchips { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 170px),1fr)); gap:6px; }
+  .xchip { display:flex; gap:8px; align-items:center; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:6px 8px; font-size:13.5px; }
+  .xchip img { width:32px; height:32px; object-fit:contain; image-rendering:pixelated; flex-shrink:0; }
+  .xchip b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
+  .xchip small { color:var(--sub); }
+  .xsub small { color:var(--sub); font-weight:600; font-size:13px; }
+  .m-opt { overflow-wrap:anywhere; }
+
+  /* ===== 레벨 막대 / 코어 카드 / 평가 배지 ===== */
+  .lv { display:flex; align-items:center; gap:8px; margin:6px 0 4px; font-size:14px; font-weight:700; }
+  .lv .bar { flex:1; height:8px; border-radius:99px; background:var(--line); overflow:hidden; }
+  .lv .bar i { display:block; height:100%; background:var(--accent); border-radius:99px; }
+  .lv .bar i.max { background:#e0a400; }
+  .lv small { color:var(--sub); font-weight:600; white-space:nowrap; }
+  .core { display:flex; gap:12px; align-items:flex-start; }
+  .core .cimg { width:48px; height:48px; border-radius:12px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+                background:var(--soft); border:1px solid var(--line); font-weight:800; font-size:18px; color:var(--accent); }
+  .core .cimg img { width:40px; height:40px; object-fit:contain; }
+  .core > div:last-child { flex:1; min-width:0; }
+  .core b { font-size:15.5px; }
+  .pill { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--soft); border:1px solid var(--line); color:var(--sub); margin-left:4px; vertical-align:middle; }
+  .pill.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .pill.warn { background:#fde8e6; color:#b3261e; border-color:#f3c1bb; }
+  .score { font-size:13px; color:var(--sub); font-weight:600; }
+  .page-on { border-color:var(--accent) !important; box-shadow:0 0 0 2px var(--accent) inset; }
+  .petslot .cimg { font-size:14px; }
+  .item .rate { display:inline-block; margin-top:4px; }
+  .rate { margin-left:auto; flex-shrink:0; font-size:11.5px; font-weight:800; padding:3px 7px; border-radius:8px; color:#fff; }
+  .r-s { background:#d6336c; } .r-a { background:#e8590c; } .r-b { background:#2f7fd1; } .r-c { background:#7d8794; }
+  .bench-note { font-size:13px; color:var(--sub); margin:-6px 0 12px; }
+  .pbar { position:relative; height:10px; border-radius:99px; background:linear-gradient(90deg,#7d8794,#2f7fd1 40%,#e8590c 70%,#d6336c); margin:10px 0 4px; }
+  .pbar i { position:absolute; top:-4px; width:4px; height:18px; border-radius:2px; background:var(--ink); transform:translateX(-50%); }
+  .pscale { display:flex; justify-content:space-between; font-size:11.5px; color:var(--sub); }
+
+  /* ===== 성장 기록 ===== */
+  .growth-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .gtabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .gtabs button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); padding:5px 11px; border-radius:99px; font-size:13.5px; font-weight:700; cursor:pointer; }
+  .gtabs button.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .gfig { position:relative; height:170px; }
+  .gfig svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .gdelta { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .up { color:#1f9d55; } .down { color:#d93a2b; }
+  /* ===== 공유 버튼 ===== */
+  .share { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .share button { border:1.5px solid var(--line); background:var(--soft); color:var(--ink); padding:8px 14px; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; min-height:40px; }
+  .share button:hover { border-color:var(--accent); }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 18px; border-radius:99px; font-weight:700; font-size:14px; z-index:80; }
+  /* ===== 강화 추천 ===== */
+  .reco { display:grid; gap:8px; }
+  .reco .item { cursor:pointer; }
+  .reco .why { font-size:13px; color:var(--sub); }
+  /* ===== 비교 ===== */
+  #cmpForm input { flex:1 1 200px; }
+  .cmp-head { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .cmp-head .who { display:flex; gap:10px; align-items:center; background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:10px; min-width:0; }
+  .cmp-head img { width:64px; height:64px; object-fit:contain; }
+  .cmp-head b { font-size:17px; display:block; }
+  .tbl { width:100%; border-collapse:collapse; }
+  .tbl th, .tbl td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:right; font-size:14.5px; vertical-align:middle; }
+  .tbl th:first-child, .tbl td:first-child { text-align:left; color:var(--sub); font-weight:600; white-space:nowrap; }
+  .tbl td.win { font-weight:800; color:var(--accent); }
+  .tbl .it { display:flex; gap:6px; align-items:center; justify-content:flex-end; }
+  .tbl .it img { width:26px; height:26px; object-fit:contain; }
+  .tbl .it span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
+  .scroll { overflow-x:auto; }
+  /* ===== 직업 통계 ===== */
+  .cstat .top { display:flex; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .cstat .top:last-child { border-bottom:0; }
+  .cstat .top img { width:30px; height:30px; object-fit:contain; flex-shrink:0; }
+  .cstat .top .nm { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .cstat .use { width:70px; flex-shrink:0; }
+  .cstat .use .bar { height:6px; background:var(--line); border-radius:99px; overflow:hidden; }
+  .cstat .use .bar i { display:block; height:100%; background:var(--accent); }
+  .cstat .use small { display:block; text-align:right; font-size:12px; color:var(--sub); font-weight:700; }
+  @media (max-width:600px) {
+    .cmp-head { grid-template-columns:1fr; }
+    .tbl th, .tbl td { font-size:13.5px; padding:8px 5px; }
+    .tbl .it span { max-width:96px; }
+  }
+  footer { text-align:center; color:var(--sub); font-size:13px; padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>메이플<span>M</span> 조회</h1>
+  <div class="themes" id="themes"></div>
+</header>
+<main>
+  <div class="tabs">
+    <button class="on" data-tab="char">캐릭터</button>
+    <button data-tab="compare">비교</button>
+    <button data-tab="cls">직업 통계</button>
+    <button data-tab="rank">랭킹</button>
+  </div>
+
+  <!-- 캐릭터 -->
+  <section class="panel on" id="char">
+    <form id="charForm">
+      <select name="world" class="worldSel"><option value="">전체 서버</option></select>
+      <input name="name" placeholder="닉네임만 입력해도 돼요" required />
+      <button>조회</button>
+    </form>
+    <div class="recent" id="recent"></div>
+    <div id="charOut"></div>
+  </section>
+
+  <!-- 랭킹 -->
+  <!-- 비교 -->
+  <section class="panel" id="compare">
+    <form id="cmpForm">
+      <input name="a" placeholder="첫 번째 닉네임 (예: 스카니아 텔매)" required />
+      <input name="b" placeholder="두 번째 닉네임" required />
+      <button>비교</button>
+    </form>
+    <div id="cmpOut"><div class="msg">두 캐릭터의 닉네임을 넣어 보세요. 서버 이름을 앞에 붙이면 더 빨라요.</div></div>
+  </section>
+
+  <!-- 직업 통계 -->
+  <section class="panel" id="cls">
+    <form id="clsForm">
+      <select name="cls" id="clsSel"><option value="">직업 불러오는 중…</option></select>
+      <button>보기</button>
+    </form>
+    <div id="clsOut"><div class="msg">직업을 고르면 랭커들이 부위별로 어떤 장비를 쓰는지 보여줘요.</div></div>
+  </section>
+
+  <section class="panel" id="rank">
+    <form id="rankForm">
+      <select name="type">
+        <option value="combat-power">전투력</option>
+        <option value="level">레벨</option>
+        <option value="union">유니온</option>
+        <option value="dojang">무릉도장</option>
+        <option value="root-of-time">시간의 근원</option>
+        <option value="kerning-m-tower">커닝 M 타워</option>
+        <option value="achievement">업적</option>
+      </select>
+      <select name="world" class="worldSel"><option value="">전체 서버</option></select>
+      <input name="date" type="date" />
+      <button>조회</button>
+    </form>
+    <div id="rankOut"></div>
+  </section>
+</main>
+<footer>Data based on NEXON Open API</footer>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const num = (v) => (v !== null && v !== undefined && v !== "" && !isNaN(v) ? Number(v).toLocaleString("ko-KR") : esc(v));
+const fmtDate = (v) => (v ? new Date(v).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "-");
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ===== 테마 고르기 =====
+const THEMES = [
+  ["clean", "깔끔 화이트", "#2563eb"],
+  ["dark", "다크", "#1d222a"],
+  ["night", "밤하늘", "#18223a"],
+  ["maple", "메이플 오렌지", "#c9530f"],
+  ["mint", "민트", "#0c7a60"],
+  ["lavender", "라벤더", "#5b3fd0"],
+];
+function setTheme(id) {
+  document.documentElement.dataset.theme = id;
+  store.set("maplem-theme", id);
+  document.querySelectorAll("#themes button").forEach((b) => b.classList.toggle("on", b.dataset.id === id));
+}
+$("#themes").innerHTML = THEMES.map(([id, label, color]) =>
+  `<button data-id="${id}"><span class="dot" style="background:${color}"></span>${label}</button>`).join("");
+$("#themes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTheme(b.dataset.id); });
+setTheme(store.get("maplem-theme", "mint"));
+
+// ===== 탭 =====
+function showTab(id) {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x.dataset.tab === id));
+  document.querySelectorAll(".panel").forEach((x) => x.classList.toggle("on", x.id === id));
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+async function api(path, params) {
+  const res = await fetch(path + "?" + new URLSearchParams(params));
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "오류가 발생했습니다.");
+  return data;
+}
+
+// ===== 서버 목록 불러오기 =====
+api("/api/worlds", {}).then(({ worlds }) => {
+  document.querySelectorAll(".worldSel").forEach((sel) => {
+    sel.insertAdjacentHTML("beforeend", worlds.map((w) => `<option>${esc(w)}</option>`).join(""));
+  });
+}).catch(() => {});
+
+// ===== 최근 검색 =====
+function renderRecent() {
+  const list = store.get("maplem-recent", []);
+  $("#recent").innerHTML = list.length
+    ? `최근 검색 ${list.map((r, i) => `<button data-i="${i}">${esc(r.name)} <small>${esc(r.world || "전체")}</small></button>`).join("")}`
+    : "";
+}
+function addRecent(name, world) {
+  const list = store.get("maplem-recent", []).filter((r) => !(r.name === name && r.world === world));
+  list.unshift({ name, world });
+  store.set("maplem-recent", list.slice(0, 8));
+  renderRecent();
+}
+$("#recent").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const r = store.get("maplem-recent", [])[b.dataset.i];
+  search(r.name, r.world);
+});
+renderRecent();
+
+// ===== 캐릭터 조회 =====
+$("#charForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  search(e.target.name.value.trim(), e.target.world.value);
+});
+
+async function search(name, world = "", ocid = "") {
+  showTab("char");
+  const f = $("#charForm");
+  f.name.value = name;
+  if ([...f.world.options].some((o) => o.value === world)) f.world.value = world;
+  const out = $("#charOut");
+  out.innerHTML = `<div class="msg">${world || ocid ? "불러오는 중…" : "모든 서버에서 찾는 중… (몇 초 걸릴 수 있어요)"}</div>`;
+  try {
+    const [d] = await Promise.all([api("/api/character", ocid ? { ocid } : { name, world }), loadBench()]);
+    if (d.matches) {
+      out.innerHTML = renderMatches(d.matches);
+      return;
+    }
+    addRecent(d.basic.character_name || name, d.basic.world_name || world);
+    // 찾은 결과에 맞춰 입력칸 정리 (닉네임만 남기고, 서버는 결과 카드에 표시)
+    if (d.basic.character_name) f.name.value = d.basic.character_name;
+    currentClass = d.basic.character_class || "";
+    currentDetail = d;
+    out.innerHTML = renderProfile(d) + renderGrowth(d.history) + renderStat(d.stat) + renderItems(d.item) + `<div id="recoBox">${renderReco()}</div>` + renderExtraShell();
+    try { history.replaceState(null, "", "?c=" + encodeURIComponent(`${d.basic.world_name}/${d.basic.character_name}`)); } catch {}
+    currentOcid = d.ocid;
+    currentClass = d.basic.character_class || "";
+    loadPart("pet");
+    loadWeaponBench(d.item?.item_equipment);
+  } catch (err) {
+    out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+  }
+}
+
+function renderMatches(list) {
+  return `<div class="card"><h2>같은 닉네임이 ${list.length}개 서버에 있어요. 골라주세요.</h2><div class="matches">
+    ${list.map((m) => `<button class="match" data-ocid="${esc(m.ocid)}" data-name="${esc(m.name)}" data-world="${esc(m.world)}">
+      ${m.image ? `<img src="${esc(m.image)}" alt="">` : ""}
+      <div><b>${esc(m.name)}</b><small>${esc(m.world)} · Lv.${esc(m.level ?? "?")} · ${esc(m.cls ?? "")}</small></div>
+    </button>`).join("")}
+  </div></div>`;
+}
+$("#charOut").addEventListener("click", (e) => {
+  const m = e.target.closest(".match"); if (!m) return;
+  search(m.dataset.name, m.dataset.world, m.dataset.ocid);
+});
+
+function guildName(g) {
+  if (!g || g._error) return "";
+  return g.guild_name || g.guild?.guild_name || g.character_guild_name || "";
+}
+
+function renderProfile({ basic: b, guild, union }) {
+  const exp = b.character_exp_rate ? `${Number(b.character_exp_rate).toFixed(2)}%` : "";
+  return `<div class="card profile">
+    ${b.character_image ? `<img src="${esc(b.character_image)}" alt="">` : ""}
+    <div>
+      <div class="name">${esc(b.character_name)} ${onlineBadge(b)}</div>
+      <div class="tags">
+        <span class="tag">${esc(b.world_name)}</span>
+        <span class="tag">Lv.${esc(b.character_level)}</span>
+        <span class="tag">${esc(b.character_class || b.character_job_name)}</span>
+        ${exp ? `<span class="tag">경험치 ${exp}</span>` : ""}
+      </div>
+      <div class="meta">
+        ${guildName(guild) ? `길드 ${esc(guildName(guild))} · ` : ""}
+        ${union && !union._error && union.union_level ? `유니온 Lv.${num(union.union_level)} · ` : ""}
+        마지막 접속 ${fmtDate(b.character_date_last_login)}${b.character_date_last_logout ? ` · 마지막 종료 ${fmtDate(b.character_date_last_logout)}` : ""}
+      </div>
+      <div class="share"><button type="button" data-share="link">링크 복사</button><button type="button" data-share="card">카드 이미지 저장</button></div>
+    </div>
+  </div>`;
+}
+
+function renderStat(stat) {
+  if (!stat || stat._error || !Array.isArray(stat.stat)) return "";
+  return `<div class="card"><h2>능력치</h2><div class="grid">
+    ${stat.stat.map((s) => `<div class="row"><span>${esc(s.stat_name)}</span><b>${num(s.stat_value)}</b></div>`).join("")}
+  </div></div>`;
+}
+
+// ===== 장착 장비 + 프리셋 =====
+let equipData = null;
+// 프리셋 안에서 아이템 배열을 찾아냄 (형식이 조금 달라도 동작)
+function presetItems(p) {
+  if (Array.isArray(p)) return p;
+  if (!p || typeof p !== "object") return [];
+  if (Array.isArray(p.item_equipment)) return p.item_equipment;
+  const arr = Object.values(p).find((v) => Array.isArray(v) && v.some((x) => x && x.item_name));
+  return arr || [];
+}
+function presetNo(p, i) { return Number(p?.preset_no ?? p?.equipment_preset_no ?? i + 1); }
+
+function renderItems(item) {
+  if (!item || item._error) return "";
+  const presets = (Array.isArray(item.equipment_preset) ? item.equipment_preset : [])
+    .map((p, i) => ({ no: presetNo(p, i), items: presetItems(p) })).filter((p) => p.items.length);
+  const current = Array.isArray(item.item_equipment) ? item.item_equipment : [];
+  if (!current.length && !presets.length) return "";
+  equipData = { current, presets, use: Number(item.use_preset_no) || null };
+
+  const tabs = presets.length ? `<div class="ptabs">
+      <button class="on" data-p="cur">현재 장착${equipData.use ? ` (프리셋 ${equipData.use})` : ""}</button>
+      ${presets.map((p) => `<button data-p="${p.no}">프리셋 ${p.no}${p.no === equipData.use ? " ✓" : ""}</button>`).join("")}
+    </div>` : "";
+  return `<div class="card"><h2>장착 장비 <small style="font-size:13px;color:var(--sub);font-weight:500">· 눌러서 상세 보기</small></h2>
+    ${benchData?.count ? `<p class="bench-note">S·A·B·C는 랭킹 유저 ${benchData.count}명 표본의 같은 부위 장비와 비교한 등급이에요. 무기는 같은 종류끼리만 비교해요.</p>` : ""}
+    ${tabs}<div class="items" id="equipGrid">${itemCards(current.length ? current : presets[0].items)}</div></div>`;
+}
+function itemCards(list) {
+  currentItems = list;
+  return list.map((it, i) => `<div class="item" data-idx="${i}" tabindex="0" ${gradeColor(it.item_grade) ? `data-g style="--gcol:${gradeColor(it.item_grade)}"` : ""}>
+      ${it.item_icon ? `<img src="${esc(it.item_icon)}" alt="">` : ""}
+      <div><div class="iname" title="${esc(it.item_name)}">${esc(it.item_name)}</div>
+        <small>${esc(it.item_equipment_page_name || it.item_equipment_slot_name || "")}
+        ${it.starforce_upgrade && it.starforce_upgrade !== "0" ? ` ★${esc(it.starforce_upgrade)}` : ""}
+        ${it.item_grade ? ` · ${esc(it.item_grade)}` : ""}</small>
+      ${rateBadge(it)}</div></div>`).join("");
+}
+$("#charOut").addEventListener("click", (e) => {
+  const t = e.target.closest(".ptabs:not(#xtabs) button"); if (!t || !equipData) return;
+  t.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === t));
+  const list = t.dataset.p === "cur" ? equipData.current : (equipData.presets.find((p) => String(p.no) === t.dataset.p)?.items || []);
+  $("#equipGrid").innerHTML = itemCards(list);
+});
+
+
+// ===== 아이템 상세 =====
+let currentItems = [];
+const POT_GRADE = { "1": ["레어", "g-rare"], "2": ["에픽", "g-epic"], "3": ["유니크", "g-unique"], "4": ["레전더리", "g-legendary"] };
+const ADD_GRADE = { "1": ["파랑", "g-blue"], "2": ["보라", "g-purple"], "3": ["주황", "g-orange"], "4": ["파랑", "g-blue"] };
+const SHOWN = new Set(["item_name","item_icon","item_equipment_slot_name","item_equipment_page_name","item_grade","item_combat_power",
+  "starforce_upgrade","item_basic_option","item_option","item_additional_option","item_potential_option","item_additional_potential_option",
+  "item_potential_option_grade","item_additional_option_grade","item_additional_potential_option_grade","soul_equipment_flag","emblem_info","mastery_info"]);
+const LABEL = { item_shape_name:"외형", item_shape_icon:"외형 아이콘", item_description:"설명", date_expire:"만료일", item_gender:"성별",
+  scroll_upgrade:"주문서 강화", cuttable_count:"가위 사용 가능 횟수", soul_name:"소울", soul_option:"소울 옵션", emblem_level:"엠블렘 레벨" };
+
+function optRows(arr) {
+  if (!Array.isArray(arr) || !arr.length) return "";
+  return arr.map((o) => {
+    if (o && typeof o === "object") {
+      const n = o.option_name ?? Object.values(o)[0], v = o.option_value ?? Object.values(o)[1] ?? "";
+      return `<div class="m-opt"><span>${esc(n)}</span><b>${esc(v)}</b></div>`;
+    }
+    return `<div class="m-opt"><span>${esc(o)}</span></div>`;
+  }).join("");
+}
+function sec(title, body, badge = "") {
+  return body ? `<div class="m-sec"><h4>${title} ${badge}</h4>${body}</div>` : "";
+}
+function badge(map, g) {
+  const v = map[String(g ?? "")]; if (!v) return "";
+  return `<span class="grade ${v[1]}">${v[0] || "등급 " + esc(g)}</span>`;
+}
+function anyRows(obj) { // 모르는 구조도 빠짐없이 보여주기
+  if (obj == null || obj === "") return "";
+  if (Array.isArray(obj)) return optRows(obj);
+  if (typeof obj === "object") return Object.entries(obj).filter(([, v]) => v !== null && v !== "")
+    .map(([k, v]) => typeof v === "object" ? sec(esc(LABEL[k] || k), anyRows(v)) : `<div class="m-opt"><span>${esc(LABEL[k] || k)}</span><b>${esc(v)}</b></div>`).join("");
+  return `<div class="m-opt"><span>${esc(obj)}</span></div>`;
+}
+
+const GRADE_COLOR = { "노멀":"#9aa3ad", "레어":"#2f7fd1", "에픽":"#8a3fd1", "유니크":"#d9a400", "레전더리":"#2ea44f", "미스틱":"#d6336c", "에인션트":"#e8590c" };
+function gradeColor(g) { return GRADE_COLOR[String(g || "").trim()] || ""; }
+
+// 영어 항목명 → 한글
+Object.assign(LABEL, {
+  equipment_level: "착용 레벨", starforce_remain_count: "남은 스타포스 강화", item_gender: "성별",
+  freestyle_coupon_flag: "프리스타일 쿠폰", cuttable_count: "가위 사용 가능 횟수", transmission_able: "전승",
+  todd_able: "전수", item_combat_power: "장비 전투력", soul_equipment_flag: "소울 장착", emblem_level: "엠블렘 레벨",
+  scroll_upgrade: "주문서 강화 횟수", scroll_upgradeable_count: "남은 업그레이드 가능 횟수", golden_hammer_flag: "황금망치 사용",
+  item_exceptional_option: "익셉셔널 옵션", mastery_level: "마스터리 레벨", trade_able: "교환", share_able: "공유",
+  mastery_exp: "마스터리 경험치", base_option_point: "기본 옵션 포인트", potential_option_point: "잠재능력 포인트",
+  additional_option_point: "추가 옵션 포인트", additional_potential_option_point: "에디셔널 잠재 포인트",
+  soul_info: "소울", soul_name: "소울", soul_option: "소울 옵션", soul_level: "소울 레벨",
+});
+const FLAG = { freestyle_coupon_flag: ["미적용", "적용"], soul_equipment_flag: ["없음", "장착"], golden_hammer_flag: ["미사용", "사용"], activate_flag: ["비활성", "활성"], vcore_equipment_flag: ["미장착", "장착"], vcore_expire_flag: ["유효", "만료"] };
+const prettyVal = (k, v) => (FLAG[k] && (v === "0" || v === "1" || v === 0 || v === 1) ? FLAG[k][Number(v)] : (typeof v === "number" || /^\d+$/.test(v) ? num(v) : v));
+
+function starRow(up, remain) {
+  const u = Number(up) || 0, r = Number(remain);
+  const max = u + (Number.isFinite(r) ? r : 0);
+  if (!max) return "";
+  let html = "", group = "";
+  for (let i = 1; i <= max; i++) {
+    group += `<span class="${i <= u ? "on" : "off"}">★</span>`;
+    if (i % 5 === 0 || i === max) { html += `<span>${group}</span>`; group = ""; }
+  }
+  return `<div class="stars" title="스타포스 ${u} / ${max}">${html}</div>`;
+}
+
+function openItem(it) {
+  const used = new Set(SHOWN);
+  ["equipment_level","starforce_remain_count","item_gender","freestyle_coupon_flag","cuttable_count","transmission_able","todd_able","soul_info"].forEach((k) => used.add(k));
+  const extra = Object.fromEntries(Object.entries(it).filter(([k, v]) => !used.has(k) && v !== null && v !== "" && !(Array.isArray(v) && !v.length)));
+  const gc = gradeColor(it.item_grade);
+
+  // 기본 정보 표
+  const infoKeys = ["item_combat_power","equipment_level","starforce_remain_count","cuttable_count","item_gender","freestyle_coupon_flag","soul_equipment_flag"];
+  const info = infoKeys.filter((k) => it[k] !== undefined && it[k] !== null && it[k] !== "")
+    .map((k) => `<div class="m-opt"><span>${LABEL[k]}</span><b>${esc(prettyVal(k, it[k]))}</b></div>`).join("")
+    + (it.emblem_info?.emblem_level != null ? `<div class="m-opt"><span>엠블렘 레벨</span><b>${esc(it.emblem_info.emblem_level)}</b></div>` : "");
+
+  // 전승·전수 같은 가능/불가 표시는 칩으로
+  const chips = ["transmission_able","todd_able"].filter((k) => it[k]).map((k) =>
+    `<span class="chip ${/불가/.test(it[k]) ? "no" : ""}">${esc(it[k])}</span>`).join("");
+
+  const anyOpt = (it.item_basic_option||it.item_option||[]).length || (it.item_additional_option||[]).length || (it.item_potential_option||[]).length || (it.item_additional_potential_option||[]).length;
+
+  $("#modal").className = "modal wide";
+  $("#modal").innerHTML = `
+   <div class="tip-side">
+    <div class="tip-top" style="${gc ? `--gcol:${gc}` : ""}">
+      <button class="m-close" aria-label="닫기">✕</button>
+      <h3 class="tip-name">${esc(it.item_name)}</h3>
+      <div class="tip-grade" style="color:${gc || "var(--sub)"}">${esc(it.item_grade || "")}${it.item_equipment_page_name || it.item_equipment_slot_name ? ` · ${esc(it.item_equipment_page_name || it.item_equipment_slot_name)}` : ""}</div>
+      ${starRow(it.starforce_upgrade, it.starforce_remain_count)}
+      <div class="tip-art">${it.item_icon ? `<img src="${esc(it.item_icon)}" alt="${esc(it.item_name)}">` : "?"}</div>
+      ${it.item_shape_icon && it.item_shape_icon !== it.item_icon ? `<div class="tip-grade">외형: ${esc(it.item_shape_name || "")} <img src="${esc(it.item_shape_icon)}" alt="" style="width:28px;vertical-align:middle;image-rendering:pixelated"></div>` : ""}
+      ${chips ? `<div class="tip-chips">${chips}</div>` : ""}
+    </div>
+    <div class="m-body">${sec("정보", info)}</div>
+   </div>
+   <div class="tip-main">
+      ${rateSection(it)}
+      ${sec("기본 옵션", optRows(it.item_basic_option || it.item_option))}
+      ${sec("추가 옵션", optRows(it.item_additional_option), badge(ADD_GRADE, it.item_additional_option_grade))}
+      ${sec("잠재능력", optRows(it.item_potential_option), badge(POT_GRADE, it.item_potential_option_grade))}
+      ${sec("에디셔널 잠재능력", optRows(it.item_additional_potential_option), badge(POT_GRADE, it.item_additional_potential_option_grade))}
+      ${sec("마스터리", anyRows(it.mastery_info))}
+      ${sec("소울", anyRows(it.soul_info))}
+      ${sec("기타", anyRows(Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, typeof v === "object" ? v : prettyVal(k, v)]))))}
+      ${!anyOpt ? `<div class="msg" style="padding:12px">이 아이템은 잠재능력·추가 옵션이 없어요.</div>` : ""}
+      <details class="raw"><summary>원본 데이터 보기</summary><pre>${esc(JSON.stringify(it, null, 2))}</pre></details>
+   </div>`;
+  $("#modalBg").classList.add("on");
+  $(".m-close").focus();
+}
+function closeItem() { $("#modalBg").classList.remove("on"); }
+$("#charOut").addEventListener("click", (e) => {
+  const c = e.target.closest(".item[data-idx]"); if (c) openItem(currentItems[c.dataset.idx]);
+});
+$("#charOut").addEventListener("keydown", (e) => {
+  const c = e.target.closest(".item[data-idx]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openItem(currentItems[c.dataset.idx]); }
+});
+$("#modalBg").addEventListener("click", (e) => { if (e.target.id === "modalBg" || e.target.closest(".m-close")) closeItem(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeItem(); });
+
+
+// ===== 접속 상태 =====
+function ago(t) {
+  const m = Math.floor((Date.now() - new Date(t)) / 60000);
+  if (m < 1) return "방금";
+  if (m < 60) return `${m}분 전`;
+  const h = Math.floor(m / 60); if (h < 24) return `${h}시간 전`;
+  return `${Math.floor(h / 24)}일 전`;
+}
+function onlineBadge(b) {
+  const inT = b.character_date_last_login && new Date(b.character_date_last_login);
+  const outT = b.character_date_last_logout && new Date(b.character_date_last_logout);
+  if (!inT) return "";
+  // 마지막 접속이 마지막 종료보다 나중이면 접속 중으로 판단
+  if (!outT || inT > outT) return `<span class="status on" title="넥슨 데이터 기준 (약간 늦을 수 있어요)">접속 중</span>`;
+  return `<span class="status off" title="넥슨 데이터 기준">미접속 · ${ago(outT)}</span>`;
+}
+
+// ===== 추가 정보 (펫·헥사·V매트릭스·심볼·쥬얼·안드로이드) =====
+let currentOcid = null;
+const partCache = {};
+const PART_TABS = [["pet", "펫"], ["hexa", "헥사 매트릭스"], ["vmatrix", "V 매트릭스"], ["symbol", "심볼"], ["jewel", "쥬얼"], ["android", "안드로이드"]];
+
+function renderExtraShell() {
+  return `<div class="card" id="extraCard"><h2>추가 정보</h2>
+    <div class="ptabs" id="xtabs">${PART_TABS.map(([k, n]) => `<button data-x="${k}">${n}</button>`).join("")}</div>
+    <div id="xout"></div></div>`;
+}
+async function loadPart(part) {
+  document.querySelectorAll("#xtabs button").forEach((b) => b.classList.toggle("on", b.dataset.x === part));
+  const out = $("#xout"); if (!out) return;
+  const key = currentOcid + ":" + part;
+  if (!partCache[key]) {
+    out.innerHTML = `<div class="msg">불러오는 중…</div>`;
+    try { partCache[key] = await api("/api/part", { ocid: currentOcid, part }); }
+    catch (e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  }
+  const d = partCache[key];
+  const R = { pet: renderPet, hexa: renderHexa, vmatrix: renderV };
+  out.innerHTML = (R[part] ? R[part](d) : renderAny(d)) || `<div class="msg">표시할 정보가 없어요.</div>`;
+}
+$("#charOut").addEventListener("click", (e) => {
+  const b = e.target.closest("#xtabs button"); if (b) loadPart(b.dataset.x);
+});
+
+// 영어 항목명을 한글로 (정확한 이름이 없으면 단어별로 번역)
+Object.assign(LABEL, {
+  hexamatrix_total_score: "헥사 총 점수", vmatrix_total_score: "V매트릭스 총 점수", hexamatrix_skill: "헥사 스킬",
+  hexamatrix_stat: "헥사 스탯", character_v_core_equipment: "V코어", vcore_equipment_flag: "V코어 장착", vcore_expire_flag: "V코어 만료",
+  use_jewel_page_no: "사용 중인 쥬얼 페이지", use_jewel_set_option: "쥬얼 세트 효과", jewel_equipment: "쥬얼",
+  arcane_symbol: "아케인 심볼", authentic_symbol: "어센틱 심볼", grand_authentic_symbol: "그랜드 어센틱 심볼",
+  android_equipment: "안드로이드", heart_equipment: "하트", pet_set_option: "펫 세트 효과", activate_flag: "활성화",
+  stat_info: "스탯", slot_id: "슬롯", slot_level: "슬롯 레벨", main_stat_name: "주 스탯", sub_stat_name_1: "보조 스탯 1", sub_stat_name_2: "보조 스탯 2",
+  main_stat_level: "주 스탯 레벨", sub_stat_level_1: "보조 스탯 1 레벨", sub_stat_level_2: "보조 스탯 2 레벨", stat_grade: "등급",
+  // 안드로이드·하트
+  android_preset: "안드로이드 프리셋", android_heart_equipment_preset: "안드로이드·하트 프리셋", android_heart_preset: "안드로이드·하트 프리셋",
+  preset_no: "프리셋", use_preset_no: "사용 중인 프리셋",
+  android_name: "이름", android_nickname: "닉네임", android_description: "설명", android_grade: "등급", android_gender: "성별",
+  android_non_humanoid_flag: "인간형 아님", android_shop_usable_flag: "상점 이용", android_ear_sensor_clip_flag: "귀 센서 클립",
+  android_skin: "피부", android_hair: "헤어", android_face: "성형", android_cash_item_equipment: "캐시 장비",
+  heart_name: "이름", heart_description: "설명", heart: "하트", android: "안드로이드",
+  item_additional_option: "추가 옵션", item_potential_option: "잠재능력", item_additional_potential_option: "에디셔널 잠재능력",
+  item_additional_option_grade: "추가 옵션 등급", item_potential_option_grade: "잠재능력 등급", item_additional_potential_option_grade: "에디셔널 잠재 등급",
+  cash_item_name: "이름", cash_item_equipment_part: "부위", cash_item_equipment_slot: "슬롯", cash_item_description: "설명",
+  cash_item_label: "라벨", cash_item_coloring_prism: "컬러링 프리즘", date_expire: "만료일", date_option_expire: "옵션 만료일",
+  skin_name: "피부", hair_name: "헤어", face_name: "성형", base_color: "기본 색", mix_color: "믹스 색", mix_rate: "믹스 비율",
+  color_range: "색 범위", hue: "색조", saturation: "채도", value: "명도",
+  symbol_name: "이름", symbol_level: "레벨", symbol_force: "포스", symbol_growth_count: "성장치", symbol_require_growth_count: "필요 성장치",
+  jewel_name: "이름", jewel_grade: "등급", jewel_option: "옵션", jewel_page_no: "페이지",
+  vcore_name: "이름", vcore_level: "레벨", vcore_type: "종류", slot_level_: "슬롯 레벨",
+  hexa_skill_name: "이름", hexa_skill_level: "레벨", hexa_skill_type: "코어 종류",
+});
+const WORD = { pet:"펫", name:"이름", type:"종류", skill:"스킬", level:"레벨", set:"세트", option:"옵션", hexa:"헥사", hexamatrix:"헥사",
+  total:"총", score:"점수", stat:"스탯", core:"코어", vcore:"V코어", slot:"슬롯", equipment:"장착", expire:"만료", date:"날짜", flag:"",
+  activate:"활성", value:"값", grade:"등급", jewel:"쥬얼", page:"페이지", use:"사용", no:"번호", info:"정보", description:"설명",
+  appearance:"외형", preset:"프리셋", symbol:"심볼", force:"포스", exp:"경험치", growth:"성장", require:"필요", count:"개수",
+  main:"주", sub:"보조", short:"요약", nickname:"닉네임", auto:"자동", buff:"버프", item:"", icon:"아이콘", android:"안드로이드",
+  heart:"하트", hair:"헤어", face:"성형", skin:"피부", gender:"성별", cash:"캐시", effect:"효과", sequence:"순서", remain:"남은",
+  time:"시간", matrix:"매트릭스", additional:"추가", potential:"잠재", non:"비", humanoid:"인간형", ear:"귀", sensor:"센서",
+  clip:"클립", shop:"상점", usable:"이용", part:"부위", label:"라벨", coloring:"컬러링", prism:"프리즘", color:"색", range:"범위",
+  base:"기본", mix:"믹스", rate:"비율", character:"캐릭터", v:"V", str:"STR", dex:"DEX", int:"INT", luk:"LUK", hp:"HP", mp:"MP" };
+function korLabel(k) {
+  if (LABEL[k]) return LABEL[k];
+  const t = String(k).replace(/_?(\d+)_?/g, " $1 ").split(/[_\s]+/).filter(Boolean).map((w) => WORD[w.toLowerCase()] ?? w).filter(Boolean).join(" ");
+  return t || k;
+}
+const isIconKey = (k) => /icon|image/i.test(k);
+const isNameKey = (k) => /(^|_)name$/i.test(k) && !/stat_name|option_name|skin_name|hair_name|face_name/i.test(k);
+const isUrl = (v) => typeof v === "string" && /^https?:\/\//.test(v);
+const empty = (v) => v === null || v === undefined || v === "" || v === "null" || (Array.isArray(v) && !v.length);
+const isOptList = (v) => Array.isArray(v) && v.length && v.every((x) => x && typeof x === "object" && "option_name" in x);
+const isGradeKey = (k) => /grade$/i.test(k);
+
+function val(k, v) {
+  if (/_flag$/.test(k) && FLAG[k] == null && ["0", "1", 0, 1, true, false, "true", "false"].includes(v)) return ["1", 1, true, "true"].includes(v) ? "예" : "아니오";
+  return prettyVal(k, v);
+}
+function gradeBadge(k, v) {
+  if (/potential_option_grade$/.test(k)) return badge(POT_GRADE, v);
+  if (/additional_option_grade$/.test(k)) return badge(ADD_GRADE, v);
+  return `<span class="tag">${esc(v)}</span>`;
+}
+
+// 카드 하나: 아이콘 + 이름 + 등급 → 설명 → 한 줄 정보 → 옵션 → 안쪽 묶음(작은 칸)
+function cardOf(obj, small) {
+  const keys = Object.keys(obj).filter((k) => !empty(obj[k]));
+  const iconK = keys.find((k) => isIconKey(k) && isUrl(obj[k]));
+  const nameK = keys.find((k) => isNameKey(k) && typeof obj[k] === "string");
+  const gradeKs = keys.filter((k) => isGradeKey(k) && typeof obj[k] !== "object");
+  let rows = "", desc = "", opts = "", nested = "";
+  for (const k of keys) {
+    const v = obj[k];
+    if (k === iconK || k === nameK || gradeKs.includes(k) || (isIconKey(k) && isUrl(v))) continue;
+    if (isUrl(v)) continue; // 그림이 아닌 주소는 숨김
+    if (/description$/.test(k) && typeof v === "string") { desc = `<p class="xdesc">${esc(v)}</p>`; continue; }
+    if (isOptList(v)) { opts += `<div class="xlabel">${esc(korLabel(k))}</div>${optRows(v)}`; continue; }
+    if (Array.isArray(v)) {
+      const objs = v.filter((x) => x && typeof x === "object");
+      nested += objs.length
+        ? `<div class="xlabel">${esc(korLabel(k))}</div>${chipsOrCards(objs)}`
+        : `<div class="xlabel">${esc(korLabel(k))}</div><div class="xsum">${v.filter((x) => !empty(x)).map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>`;
+      continue;
+    }
+    if (typeof v === "object") { nested += `<div class="xlabel">${esc(korLabel(k))}</div>${cardOf(v, true)}`; continue; }
+    rows += `<div class="m-opt"><span>${esc(korLabel(k))}</span><b>${esc(val(k, v))}</b></div>`;
+  }
+  const grades = gradeKs.map((k) => `<span title="${esc(korLabel(k))}">${korLabel(k).replace(/ ?등급$/, "") || "등급"} ${gradeBadge(k, obj[k])}</span>`).join("");
+  const head = iconK || nameK || grades ? `<div class="xh">${iconK ? `<img src="${esc(obj[iconK])}" alt="">` : ""}
+      <div style="min-width:0">${nameK ? `<b>${esc(obj[nameK])}</b>` : ""}${grades ? `<div class="xgrades">${grades}</div>` : ""}</div></div>` : "";
+  if (!head && !desc && !rows && !opts && !nested) return "";
+  return `<div class="${small ? "xin" : "xcard"}">${head}${desc}${rows}${opts}${nested}</div>`;
+}
+// 아이콘+이름 위주의 목록(캐시 장비 등)은 작은 칩으로, 나머지는 카드로
+function chipsOrCards(objs) {
+  const simple = objs.every((o) => Object.keys(o).some((k) => isIconKey(k) && isUrl(o[k])) && Object.keys(o).some((k) => isNameKey(k)));
+  if (simple && objs.every((o) => !Object.values(o).some((x) => isOptList(x)))) {
+    return `<div class="xchips">${objs.map((o) => {
+      const ic = Object.keys(o).find((k) => isIconKey(k) && isUrl(o[k])), nm = Object.keys(o).find((k) => isNameKey(k));
+      const part = o.cash_item_equipment_part || o.cash_item_equipment_slot || o.item_equipment_slot_name || "";
+      return `<div class="xchip">${ic ? `<img src="${esc(o[ic])}" alt="">` : ""}<div style="min-width:0"><b>${esc(o[nm])}</b>${part ? `<small>${esc(part)}</small>` : ""}</div></div>`;
+    }).join("")}</div>`;
+  }
+  return `<div class="xgrid">${objs.map((o) => cardOf(o)).join("")}</div>`;
+}
+
+// 탭 전체: 숫자·글자는 위쪽 요약 배지, 목록·묶음은 제목 + 카드
+function renderAny(d) {
+  if (!d || typeof d !== "object") return "";
+  let sum = "", body = "";
+  for (const [k, v] of Object.entries(d)) {
+    if (k === "date" || k === "_error" || empty(v) || isUrl(v)) continue;
+    if (isOptList(v)) { body += `<div class="xsub">${esc(korLabel(k))}</div><div class="xgrid"><div class="xcard">${optRows(v)}</div></div>`; continue; }
+    if (Array.isArray(v)) {
+      const objs = v.filter((x) => x && typeof x === "object");
+      body += `<div class="xsub">${esc(korLabel(k))} <small>${v.length}개</small></div>`;
+      if (!objs.length) { body += `<div class="xsum">${v.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>`; continue; }
+      // 안쪽에 스탯 목록이 있으면(헥사 스탯 등) 펼쳐서 카드로
+      body += `<div class="xgrid">${objs.map((o) => {
+        const inner = Object.entries(o).find(([, x]) => Array.isArray(x) && x.some((y) => y && typeof y === "object") && !isOptList(x) && !Object.keys(x[0] || {}).some(isIconKey));
+        return inner && objs.length < 10 && Object.keys(o).length <= 3
+          ? inner[1].map((y) => cardOf({ ...Object.fromEntries(Object.entries(o).filter(([kk]) => kk !== inner[0])), ...y })).join("")
+          : cardOf(o);
+      }).join("")}</div>`;
+    } else if (typeof v === "object") {
+      body += `<div class="xsub">${esc(korLabel(k))}</div><div class="xgrid">${cardOf(v)}</div>`;
+    } else {
+      sum += `<span class="tag">${esc(korLabel(k))} ${esc(val(k, v))}</span>`;
+    }
+  }
+  return (sum ? `<div class="xsum">${sum}</div>` : "") + body;
+}
+// 펫: pet_1_name, pet_1_xxx … 처럼 번호별로 흩어진 항목을 펫별 카드로 묶음
+var renderPet = function (d) {
+  const pets = {}, rest = {};
+  for (const [k, v] of Object.entries(d || {})) {
+    const m = k.match(/^pet_(\d+)_(.+)$/);
+    if (m) (pets[m[1]] ||= {})[m[2]] = v; else rest[k] = v;
+  }
+  const cards = Object.keys(pets).sort().filter((n) => Object.values(pets[n]).some((v) => v !== null && v !== ""))
+    .map((n) => cardOf({ name: pets[n].name || `펫 ${n}`, ...Object.fromEntries(Object.entries(pets[n]).filter(([k]) => k !== "name")) })).join("");
+  return (cards ? `<div class="xgrid">${cards}</div>` : `<div class="msg">장착한 펫이 없어요.</div>`) + renderAny(rest);
+}
+
+
+// ===== 숫자 보기 좋게 (1억 5,923만) =====
+function korNum(n) {
+  n = Number(n); if (!isFinite(n)) return esc(n);
+  if (n >= 1e8) { const e = Math.floor(n / 1e8), m = Math.floor((n % 1e8) / 1e4); return `${e.toLocaleString()}억${m ? " " + m.toLocaleString() + "만" : ""}`; }
+  if (n >= 1e4) { const m = Math.floor(n / 1e4), r = n % 1e4; return `${m.toLocaleString()}만${r ? " " + r.toLocaleString() : ""}`; }
+  return n.toLocaleString();
+}
+function lvBar(cur, max) {
+  const c = Number(cur) || 0, pct = Math.min(100, Math.round((c / max) * 100));
+  return `<div class="lv">Lv.${c}<div class="bar"><i class="${c >= max ? "max" : ""}" style="width:${pct}%"></i></div><small>최대 ${max}${c >= max ? " · 만렙" : ""}</small></div>`;
+}
+
+// ===== 펫: 펫 1·2·3 칸 + 세트 효과 항목별 =====
+function splitOpts(str) {
+  return String(str || "").split(/,\s+/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const m = x.match(/^(.*?)\s+([+\-]?[\d,.]+%?)$/);
+    return m ? { option_name: m[1], option_value: m[2] } : { option_name: x.replace(/\s{2,}/g, " · "), option_value: "" };
+  });
+}
+renderPet = function (d) {
+  let slots = "";
+  for (let n = 1; n <= 3; n++) {
+    const name = d[`pet_${n}_name`], type = d[`pet_${n}_pet_type`], icon = d[`pet_${n}_icon`], exp = d[`pet_${n}_date_expire`];
+    const skills = d[`pet_${n}_skill`];
+    slots += `<div class="xcard petslot"><div class="core">
+      <div class="cimg">${icon ? `<img src="${esc(icon)}" alt="">` : n}</div>
+      <div><div class="xlabel" style="margin-top:0">펫 ${n}</div>
+        <b>${esc(name || "정보 없음")}</b>
+        ${type ? `<div class="score">${esc(type)}</div>` : ""}
+        ${exp ? `<div class="score">만료 ${fmtDate(exp)}</div>` : ""}
+        ${Array.isArray(skills) && skills.length ? `<div class="xsum" style="margin:6px 0 0">${skills.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>` : ""}
+        ${!name ? `<div class="score">넥슨 데이터에 펫 정보가 안 들어와 있어요</div>` : ""}
+      </div></div></div>`;
+  }
+  const sets = (d.pet_set_option || []).map((st) => `<div class="xcard">
+      <div class="xh"><div><b>${esc(st.set_name || "펫 세트")}</b>${st.set_count ? `<div class="xgrades"><span class="tag">${esc(st.set_count)}마리 세트 효과</span></div>` : ""}</div></div>
+      ${optRows(typeof st.set_option === "string" ? splitOpts(st.set_option) : st.set_option)}</div>`).join("");
+  return `<div class="xsub">장착 펫</div><div class="xgrid">${slots}</div>` + (sets ? `<div class="xsub">펫 세트 효과</div><div class="xgrid">${sets}</div>` : "");
+};
+
+// ===== 헥사 매트릭스 =====
+const HEXA_MAX = 30, HEXA_STAT_MAX = 10;
+const HEXA_ORDER = ["스킬 코어", "마스터리 코어", "강화 코어", "공용 코어"];
+function renderHexa(d) {
+  const skills = d.hexamatrix_skill || [];
+  const groups = {};
+  skills.forEach((x) => (groups[x.skill_type || "기타"] ||= []).push(x));
+  const order = [...HEXA_ORDER.filter((t) => groups[t]), ...Object.keys(groups).filter((t) => !HEXA_ORDER.includes(t))];
+  let html = `<div class="xsum">${d.hexamatrix_total_score != null ? `<span class="tag">헥사 총 점수 ${korNum(d.hexamatrix_total_score)}</span>` : ""}
+    <span class="tag">코어 ${skills.length}개</span><span class="tag">만렙 ${skills.filter((x) => Number(x.slot_level) >= HEXA_MAX).length}개</span></div>`;
+  for (const t of order) {
+    html += `<div class="xsub">${esc(t)} <small>${groups[t].length}개</small></div><div class="xgrid">` + groups[t].map((x) => `
+      <div class="xcard"><div class="core">
+        <div class="cimg">${x.skill_icon ? `<img src="${esc(x.skill_icon)}" alt="">` : "H"}</div>
+        <div><b>${esc(x.skill_name)}</b>
+          ${lvBar(x.slot_level, HEXA_MAX)}
+          ${x.skill_score != null ? `<div class="score">점수 ${korNum(x.skill_score)}</div>` : ""}
+          ${x.skill_description ? `<p class="xdesc" style="margin:6px 0 0">${esc(x.skill_description)}</p>` : ""}
+        </div></div></div>`).join("") + `</div>`;
+  }
+  for (const core of d.hexamatrix_stat || []) {
+    const pages = core.stat_info || [];
+    html += `<div class="xsub">헥사 스탯 ${core.stat_core_slot ?? ""} <small>${pages.length}페이지</small></div><div class="xgrid">` + pages.map((pg) => {
+      const on = String(pg.activate_flag) === "1";
+      const line = (label, text, lv) => text ? `<div style="margin-top:8px"><div class="score">${label}</div><b style="font-size:14.5px">${esc(text)}</b>${lvBar(lv, HEXA_STAT_MAX)}</div>` : "";
+      return `<div class="xcard ${on ? "page-on" : ""}">
+        <div class="xh"><b>페이지 ${esc(pg.page_no ?? "")}</b><span class="pill ${on ? "on" : ""}">${on ? "적용 중" : "미적용"}</span></div>
+        ${line("주 스탯", pg.main_stat, pg.main_stat_level)}${line("보조 스탯 1", pg.sub_1_stat, pg.sub_1_stat_level)}${line("보조 스탯 2", pg.sub_2_stat, pg.sub_2_stat_level)}
+      </div>`;
+    }).join("") + `</div>`;
+  }
+  return html;
+}
+
+// ===== V 매트릭스 =====
+const V_TYPE = { Skill: ["스킬 코어", 30, "S"], JobList: ["직업 스킬 코어", 30, "J"], Enhancement: ["강화 코어", 60, "E"], Common: ["공용 코어", 30, "C"], Special: ["특수 코어", 1, "★"] };
+function renderV(d) {
+  const cores = d.character_v_core_equipment || [];
+  const groups = {};
+  cores.forEach((x) => (groups[x.vcore_type || "기타"] ||= []).push(x));
+  const order = [...Object.keys(V_TYPE).filter((t) => groups[t]), ...Object.keys(groups).filter((t) => !V_TYPE[t])];
+  let html = `<div class="xsum">${d.vmatrix_total_score != null ? `<span class="tag">V매트릭스 총 점수 ${korNum(d.vmatrix_total_score)}</span>` : ""}
+    <span class="tag">코어 ${cores.length}개</span><span class="tag">장착 ${cores.filter((x) => String(x.vcore_equipment_flag) === "1").length}개</span></div>
+    <p class="bench-note">넥슨이 V코어 아이콘은 주지 않아서 종류 글자로 표시해요.</p>`;
+  for (const t of order) {
+    const [label, max, glyph] = V_TYPE[t] || [t, 30, "V"];
+    html += `<div class="xsub">${esc(label)} <small>${groups[t].length}개</small></div><div class="xgrid">` + groups[t].map((x) => {
+      const names = [x.vcore_skill_name1, x.vcore_skill_name2, x.vcore_skill_name3, x.vcore_skill_name4].filter(Boolean);
+      const eq = String(x.vcore_equipment_flag) === "1";
+      return `<div class="xcard"><div class="core"><div class="cimg">${glyph}</div><div>
+        <b>${esc(names[0] || "")}</b>${eq ? `<span class="pill on">장착</span>` : `<span class="pill">미장착</span>`}
+        ${names.length > 1 ? `<div class="score">+ ${names.slice(1).map(esc).join(", ")}</div>` : ""}
+        ${max > 1 ? lvBar(x.vcore_level, max) : `<div class="score" style="margin-top:6px">Lv.${esc(x.vcore_level)}</div>`}
+        ${Number(x.vcore_score) ? `<div class="score">점수 ${korNum(x.vcore_score)}</div>` : ""}
+        ${String(x.vcore_expire_flag) === "1" && x.vcore_expire_date ? `<div class="score"><span class="pill warn">기간제</span> ${fmtDate(x.vcore_expire_date)}까지</div>` : ""}
+      </div></div></div>`;
+    }).join("") + `</div>`;
+  }
+  return html;
+}
+
+// ===== 아이템 평가 (랭킹 유저 표본과 같은 부위 비교) =====
+let benchData = null;
+async function loadBench() {
+  try { benchData = await api("/api/bench", {}); } catch { benchData = null; }
+  return benchData;
+}
+const slotKeyOf = (it) => String(it.item_equipment_slot_name || it.item_equipment_page_name || "").replace(/\s*\(\d+번째 슬롯\)/, "").trim();
+const isWeapon = (it) => slotKeyOf(it) === "무기";
+let weaponData = {}; // { [무기종류]: {status, cp, star, count} }
+let currentClass = "";
+// 무기는 종류(가즈=아대, 완드 …)끼리만: 같은 직업 랭커 표본 → 없으면 기본 표본의 같은 종류
+function sampleFor(it) {
+  if (isWeapon(it)) {
+    const type = it.item_equipment_page_name || "무기";
+    const w = weaponData[currentClass + "|" + type];
+    if (w?.status === "ready" && (w.cp.length >= 5 || w.star.length >= 5)) return { sl: w, n: w.count, label: `같은 직업(${currentClass}) 랭커 ${w.count}명의 ${type}` };
+    const g = benchData?.slots?.[`무기:${type}`];
+    if (g && (g.cp.length >= 5 || g.star.length >= 5)) return { sl: g, n: g.cp.length, label: `랭킹 유저 표본 중 ${type} 사용자 ${g.cp.length}명` };
+    return { sl: null, waiting: w?.status === "building", type };
+  }
+  const sl = benchData?.slots?.[slotKeyOf(it)];
+  return sl ? { sl, n: benchData.count, label: `랭킹 유저 ${benchData.count}명의 같은 부위` } : { sl: null };
+}
+async function loadWeaponBench(items) {
+  const wpn = (items || []).find(isWeapon);
+  if (!wpn || !currentClass) return;
+  const type = wpn.item_equipment_page_name || "무기";
+  for (let i = 0; i < 40; i++) {
+    const key = currentClass + "|" + type;
+    try { weaponData[key] = await api("/api/bench-weapon", { cls: currentClass, type }); } catch { return; }
+    if (weaponData[key].status !== "building") break;
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+  const g = $("#equipGrid"); if (g) g.innerHTML = itemCards(currentItems);
+  const rb = $("#recoBox"); if (rb) rb.innerHTML = renderReco();
+}
+function pctRank(arr, v) { // v 이하 비율 → "상위 X%"
+  if (!arr || arr.length < 5 || v == null) return null;
+  const below = arr.filter((x) => x < v).length, eq = arr.filter((x) => x === v).length;
+  const p = (below + eq / 2) / arr.length;
+  return Math.max(1, Math.round((1 - p) * 100));
+}
+function rateItem(it) {
+  const smp = sampleFor(it);
+  const sl = smp.sl;
+  if (!sl) return null;
+  const cp = Number(it.item_combat_power);
+  let top = cp > 0 ? pctRank(sl.cp, cp) : null, by = "장비 전투력";
+  if (top == null && it.starforce_upgrade != null) { top = pctRank(sl.star, Number(it.starforce_upgrade) || 0); by = "스타포스"; }
+  if (top == null) return null;
+  const g = top <= 10 ? ["S", "r-s"] : top <= 30 ? ["A", "r-a"] : top <= 60 ? ["B", "r-b"] : ["C", "r-c"];
+  return { top, by, grade: g[0], cls: g[1], sl, cp, label: smp.label };
+}
+function rateBadge(it) {
+  const r = rateItem(it);
+  if (!r) return isWeapon(it) && sampleFor(it).waiting ? `<span class="rate r-c" title="같은 무기 종류 데이터를 모으는 중">비교 준비 중…</span>` : "";
+  return `<span class="rate ${r.cls}" title="${r.by} 기준 · ${esc(r.label)}">${r.grade} · 상위 ${r.top}%</span>`;
+}
+function rateSection(it) {
+  if (!benchData || !benchData.count) {
+    const st = benchData?.state;
+    return sec("아이템 평가", `<p class="xdesc">${st?.building ? `비교 기준을 모으는 중이에요 (${st.done}/${st.total}). 잠시 후 다시 열어 보세요.` : "비교 기준 데이터가 아직 없어요."}</p>`);
+  }
+  const r = rateItem(it);
+  if (!r) {
+    const smp = sampleFor(it);
+    return sec("아이템 평가", `<p class="xdesc">${smp.waiting ? `같은 직업 랭커들의 ${esc(smp.type)} 데이터를 모으는 중이에요. 30초쯤 뒤 다시 열어 보세요.` : isWeapon(it) ? `같은 종류(${esc(it.item_equipment_page_name || "")}) 무기 비교 데이터가 부족해요.` : "이 부위는 비교할 데이터가 부족해요."}</p>`);
+  }
+  const arr = r.by === "장비 전투력" ? r.sl.cp : r.sl.star;
+  const med = arr[Math.floor(arr.length / 2)], best = arr[arr.length - 1];
+  const fmt = (v) => r.by === "장비 전투력" ? korNum(v) : `★${v}`;
+  return sec("아이템 평가", `
+    <div class="m-opt"><span>등급</span><b><span class="rate ${r.cls}" style="margin:0">${r.grade}</span> 상위 ${r.top}%</b></div>
+    <div class="pbar"><i style="left:${100 - r.top}%"></i></div><div class="pscale"><span>하위</span><span>중간</span><span>상위</span></div>
+    <div class="m-opt"><span>내 ${r.by}</span><b>${fmt(r.by === "장비 전투력" ? r.cp : Number(it.starforce_upgrade) || 0)}</b></div>
+    <div class="m-opt"><span>${isWeapon(it) ? "같은 종류" : "같은 부위"} 중간값</span><b>${fmt(med)}</b></div>
+    <div class="m-opt"><span>${isWeapon(it) ? "같은 종류" : "같은 부위"} 최고값</span><b>${fmt(best)}</b></div>
+    <p class="xdesc" style="margin-top:6px">${esc(r.label)} 장비와 비교했어요 (${esc(benchData.date || "")} 랭킹 기준).</p>`);
+}
+loadBench();
+
+
+// =====================================================================
+// 성장 기록
+// =====================================================================
+let currentDetail = null;
+const GROWTH = [["cp", "전투력"], ["lv", "레벨"], ["union", "유니온"], ["hexa", "헥사 점수"], ["v", "V 점수"]];
+let growthKey = "cp";
+function renderGrowth(points) {
+  points = points || [];
+  const keys = GROWTH.filter(([k]) => points.some((p) => p[k] != null));
+  if (!keys.length) return "";
+  if (!keys.some(([k]) => k === growthKey)) growthKey = keys[0][0];
+  return `<div class="card" id="growthCard"><div class="growth-head"><h2 style="margin:0">성장 기록</h2>
+    <div class="gtabs">${keys.map(([k, n]) => `<button type="button" data-g="${k}" class="${k === growthKey ? "on" : ""}">${n}</button>`).join("")}</div></div>
+    <div id="growthBody">${growthBody(points)}</div></div>`;
+}
+function growthBody(points) {
+  const name = GROWTH.find(([k]) => k === growthKey)[1];
+  const pts = points.filter((p) => p[growthKey] != null);
+  const fmt = (v) => growthKey === "lv" ? `Lv.${v}` : korNum(v);
+  if (pts.length < 2) {
+    return `<p class="xdesc">오늘 ${name} <b>${pts[0] ? fmt(pts[0][growthKey]) : "-"}</b>부터 기록을 시작했어요. 한 번 조회한 캐릭터는 30일 동안 매일 자동으로 기록돼요. 내일부터 변화가 그래프로 보여요.</p>`;
+  }
+  const vals = pts.map((p) => p[growthKey]);
+  const min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
+  const W = 1000, H = 170, pad = 12;
+  const xy = pts.map((p, i) => [pad + (i / (pts.length - 1)) * (W - pad * 2), H - 24 - ((p[growthKey] - min) / span) * (H - 48)]);
+  const line = xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const area = `${pad},${H - 24} ${line} ${W - pad},${H - 24}`;
+  const last = vals[vals.length - 1];
+  const diff = (n) => { // n일 전과 비교
+    const target = new Date(Date.now() + 9 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+    const ref = [...pts].reverse().find((p) => p.d <= target);
+    if (!ref || ref === pts[pts.length - 1]) return "";
+    const dlt = last - ref[growthKey];
+    const sign = dlt > 0 ? "+" : dlt < 0 ? "-" : "";
+    return `<span class="tag">${n}일 전 대비 <b class="${dlt > 0 ? "up" : dlt < 0 ? "down" : ""}">${sign}${growthKey === "lv" ? Math.abs(dlt) : korNum(Math.abs(dlt))}</b></span>`;
+  };
+  const prev = vals[vals.length - 2], d1 = last - prev;
+  return `<div class="gfig"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${name} 변화 그래프">
+      <polygon points="${area}" fill="var(--accent)" opacity=".12"/>
+      <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+      ${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--accent)" vector-effect="non-scaling-stroke"/>`).join("")}
+    </svg></div>
+    <div class="pscale"><span>${esc(pts[0].d.slice(5))}</span><span>${esc(pts[pts.length - 1].d.slice(5))}</span></div>
+    <div class="gdelta"><span class="tag">지금 ${fmt(last)}</span>
+      <span class="tag">직전 기록 대비 <b class="${d1 > 0 ? "up" : d1 < 0 ? "down" : ""}">${d1 > 0 ? "+" : d1 < 0 ? "-" : ""}${growthKey === "lv" ? Math.abs(d1) : korNum(Math.abs(d1))}</b></span>
+      ${diff(7)}${diff(30)}</div>`;
+}
+$("#charOut").addEventListener("click", (e) => {
+  const b = e.target.closest(".gtabs button"); if (!b || !currentDetail) return;
+  growthKey = b.dataset.g;
+  b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#growthBody").innerHTML = growthBody(currentDetail.history);
+});
+// 헥사·V 점수를 불러오면 성장 기록에도 반영
+const _loadPart = loadPart;
+loadPart = async function (part) {
+  await _loadPart(part);
+  if ((part === "hexa" || part === "vmatrix") && currentOcid) {
+    try {
+      const h = await api("/api/history", { ocid: currentOcid });
+      if (currentDetail) currentDetail.history = h.points;
+      const gc = $("#growthCard");
+      if (gc) gc.outerHTML = renderGrowth(h.points);
+    } catch {}
+  }
+};
+
+// =====================================================================
+// 다음 강화 추천: 같은 부위 대비 순위가 낮은 장비부터
+// =====================================================================
+function renderReco() {
+  const list = (currentDetail?.item?.item_equipment || []).map((it, i) => ({ it, i, r: rateItem(it) })).filter((x) => x.r);
+  if (list.length < 3) return "";
+  const worst = list.sort((a, b) => b.r.top - a.r.top).slice(0, 3);
+  return `<div class="card"><h2>다음 강화 추천</h2>
+    <p class="bench-note">같은 부위 표본과 비교해서 순위가 가장 낮은 장비예요. 여기부터 바꾸거나 강화하면 차이가 가장 커요.</p>
+    <div class="reco">${worst.map(({ it, r }) => `<div class="item" data-reco="${currentDetail.item.item_equipment.indexOf(it)}" ${gradeColor(it.item_grade) ? `data-g style="--gcol:${gradeColor(it.item_grade)}"` : ""}>
+      ${it.item_icon ? `<img src="${esc(it.item_icon)}" alt="">` : ""}
+      <div style="min-width:0"><div class="iname">${esc(it.item_name)}</div>
+        <div class="why">${esc(slotKeyOf(it))} · ${r.by} ${r.by === "장비 전투력" ? korNum(r.cp) : "★" + esc(it.starforce_upgrade)} · ${esc(r.label)} 중 상위 ${r.top}%</div>
+        <span class="rate ${r.cls}" style="display:inline-block;margin-top:4px">${r.grade} · 상위 ${r.top}%</span></div></div>`).join("")}</div></div>`;
+}
+$("#charOut").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-reco]"); if (!c) return;
+  openItem(currentDetail.item.item_equipment[c.dataset.reco]);
+});
+
+// =====================================================================
+// 공유: 링크 복사 / 카드 이미지 저장
+// =====================================================================
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+}
+function shareUrl() {
+  const b = currentDetail.basic;
+  return `${location.origin}/?c=${encodeURIComponent(`${b.world_name}/${b.character_name}`)}`;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch {} ta.remove(); return ok;
+  }
+}
+const proxied = (u) => (u ? `/api/img?u=${encodeURIComponent(u)}` : null);
+function loadImg(src) {
+  return new Promise((res) => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+async function makeCard() {
+  const d = currentDetail, b = d.basic;
+  const cs = getComputedStyle(document.documentElement);
+  const C = (v) => cs.getPropertyValue(v).trim() || "#000";
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  const font = (w, px) => `${w} ${px}px "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
+  ctx.fillStyle = C("--bg"); ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = C("--accent"); ctx.fillRect(0, 0, W, 14);
+  // 헤더
+  ctx.fillStyle = C("--ink"); ctx.font = font(800, 40); ctx.fillText("메이플M 조회", 60, 92);
+  // 캐릭터 카드
+  ctx.fillStyle = C("--card"); roundRect(ctx, 40, 130, W - 80, 430, 28); ctx.fill();
+  ctx.strokeStyle = C("--line"); ctx.lineWidth = 3; ctx.stroke();
+  const ch = await loadImg(proxied(b.character_image));
+  ctx.fillStyle = C("--soft"); roundRect(ctx, 80, 170, 300, 300, 24); ctx.fill();
+  if (ch) { ctx.imageSmoothingEnabled = false; const sc = Math.min(280 / ch.width, 280 / ch.height); ctx.drawImage(ch, 230 - ch.width * sc / 2, 320 - ch.height * sc / 2, ch.width * sc, ch.height * sc); }
+  ctx.fillStyle = C("--ink"); ctx.font = font(800, 64); ctx.fillText(b.character_name, 420, 240);
+  ctx.fillStyle = C("--sub"); ctx.font = font(700, 32);
+  ctx.fillText(`${b.world_name} · Lv.${b.character_level} · ${b.character_class || ""}`, 420, 300);
+  const cp = statOf2(d.stat, "전투력");
+  ctx.font = font(600, 28); ctx.fillText("전투력", 420, 370);
+  ctx.fillStyle = C("--accent"); ctx.font = font(800, 60); ctx.fillText(cp != null ? korNum(cp) : "-", 420, 438);
+  const extras = [];
+  if (d.union?.union_level) extras.push(`유니온 Lv.${Number(d.union.union_level).toLocaleString()}`);
+  const hexaPt = [...(d.history || [])].reverse().find((p) => p.hexa != null);
+  if (hexaPt) extras.push(`헥사 ${korNum(hexaPt.hexa)}`);
+  ctx.fillStyle = C("--sub"); ctx.font = font(700, 28); ctx.fillText(extras.join("  ·  "), 420, 500);
+  // 장비 등급 요약
+  const rated = (d.item?.item_equipment || []).map((it) => ({ it, r: rateItem(it) })).filter((x) => x.r);
+  const cnt = { S: 0, A: 0, B: 0, C: 0 }; rated.forEach((x) => cnt[x.r.grade]++);
+  ctx.fillStyle = C("--ink"); ctx.font = font(800, 38); ctx.fillText("장비 등급", 60, 640);
+  const GC = { S: "#d6336c", A: "#e8590c", B: "#2f7fd1", C: "#7d8794" };
+  let gx = 60;
+  for (const g of ["S", "A", "B", "C"]) {
+    ctx.fillStyle = GC[g]; roundRect(ctx, gx, 670, 220, 96, 20); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = font(800, 44); ctx.fillText(`${g}  ${cnt[g]}개`, gx + 32, 734); gx += 245;
+  }
+  // 상위 장비 8개
+  ctx.fillStyle = C("--ink"); ctx.font = font(800, 38); ctx.fillText("주요 장비", 60, 850);
+  const best = rated.sort((a, b) => a.r.top - b.r.top).slice(0, 8);
+  const icons = await Promise.all(best.map((x) => loadImg(proxied(x.it.item_icon))));
+  best.forEach((x, i) => {
+    const cx = 60 + (i % 4) * 245, cy = 880 + Math.floor(i / 4) * 180;
+    ctx.fillStyle = C("--card"); roundRect(ctx, cx, cy, 225, 160, 20); ctx.fill(); ctx.strokeStyle = C("--line"); ctx.stroke();
+    if (icons[i]) { ctx.imageSmoothingEnabled = false; ctx.drawImage(icons[i], cx + 20, cy + 20, 72, 72); }
+    ctx.fillStyle = GC[x.r.grade]; roundRect(ctx, cx + 110, cy + 28, 96, 44, 12); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = font(800, 24); ctx.fillText(`${x.r.grade} ${x.r.top}%`, cx + 120, cy + 58);
+    ctx.fillStyle = C("--ink"); ctx.font = font(700, 22);
+    let nm = x.it.item_name; while (ctx.measureText(nm).width > 190 && nm.length > 2) nm = nm.slice(0, -1);
+    ctx.fillText(nm !== x.it.item_name ? nm + "…" : nm, cx + 20, cy + 125);
+  });
+  // 바닥글
+  ctx.fillStyle = C("--sub"); ctx.font = font(600, 24);
+  ctx.fillText(`${new Date().toLocaleDateString("ko-KR")} 기준 · 등급은 랭킹 유저 표본과 같은 부위 비교`, 60, H - 70);
+  ctx.fillText("Data based on NEXON Open API", 60, H - 34);
+  return cv;
+}
+function statOf2(stat, name) { const v = (stat?.stat || []).find((x) => x.stat_name === name)?.stat_value; return v == null ? null : Number(String(v).replace(/,/g, "")); }
+$("#charOut").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-share]"); if (!b || !currentDetail) return;
+  if (b.dataset.share === "link") {
+    toast((await copyText(shareUrl())) ? "링크를 복사했어요" : shareUrl());
+    return;
+  }
+  b.disabled = true; b.textContent = "만드는 중…";
+  try {
+    const cv = await makeCard();
+    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+    const file = new File([blob], `${currentDetail.basic.character_name}.png`, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: currentDetail.basic.character_name, text: shareUrl() }); } catch {}
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("카드 이미지를 저장했어요");
+    }
+  } catch { toast("이미지를 만들지 못했어요"); }
+  b.disabled = false; b.textContent = "카드 이미지 저장";
+});
+
+// =====================================================================
+// 비교
+// =====================================================================
+async function fetchChar(input) {
+  const d = await api("/api/character", { name: input.trim() });
+  if (d.matches) {
+    const m = d.matches[0];
+    return api("/api/character", { ocid: m.ocid });
+  }
+  return d;
+}
+$("#cmpForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, out = $("#cmpOut");
+  out.innerHTML = `<div class="msg">두 캐릭터를 불러오는 중… (서버를 모르면 몇 초 더 걸려요)</div>`;
+  try {
+    await loadBench();
+    const A = await fetchChar(f.a.value), B = await fetchChar(f.b.value);
+    const [ha, va, hb, vb] = await Promise.all([
+      api("/api/part", { ocid: A.ocid, part: "hexa" }).catch(() => ({})), api("/api/part", { ocid: A.ocid, part: "vmatrix" }).catch(() => ({})),
+      api("/api/part", { ocid: B.ocid, part: "hexa" }).catch(() => ({})), api("/api/part", { ocid: B.ocid, part: "vmatrix" }).catch(() => ({})),
+    ]);
+    out.innerHTML = renderCompare(A, B, ha, va, hb, vb);
+  } catch (err) { out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+});
+const SLOT_ORDER = ["무기", "보조무기", "엠블렘", "모자", "상의", "한벌옷", "하의", "신발", "장갑", "망토", "어깨", "벨트", "목걸이", "귀고리", "반지", "얼굴장식", "눈장식", "포켓", "뱃지", "훈장", "칭호"];
+const slotSort = (a, b) => { const i = SLOT_ORDER.indexOf(a), j = SLOT_ORDER.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b, "ko"); };
+function renderCompare(A, B, ha, va, hb, vb) {
+  const who = (d) => `<div class="who">${d.basic.character_image ? `<img src="${esc(d.basic.character_image)}" alt="">` : ""}
+    <div style="min-width:0"><b>${esc(d.basic.character_name)}</b><div class="score">${esc(d.basic.world_name)} · ${esc(d.basic.character_class || "")}</div></div></div>`;
+  const row = (label, a, b, fmt = korNum) => {
+    const na = Number(a), nb = Number(b), ok = isFinite(na) && isFinite(nb) && a != null && b != null;
+    return `<tr><td>${label}</td><td class="${ok && na > nb ? "win" : ""}">${a != null ? fmt(a) : "-"}</td><td class="${ok && nb > na ? "win" : ""}">${b != null ? fmt(b) : "-"}</td></tr>`;
+  };
+  const lvf = (v) => `Lv.${v}`;
+  let html = `<div class="card"><div class="cmp-head">${who(A)}${who(B)}</div>
+    <div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th></th><th>${esc(A.basic.character_name)}</th><th>${esc(B.basic.character_name)}</th></tr></thead><tbody>
+    ${row("전투력", statOf2(A.stat, "전투력"), statOf2(B.stat, "전투력"))}
+    ${row("레벨", A.basic.character_level, B.basic.character_level, lvf)}
+    ${row("유니온", A.union?.union_level, B.union?.union_level, (v) => `Lv.${Number(v).toLocaleString()}`)}
+    ${row("헥사 점수", ha.hexamatrix_total_score, hb.hexamatrix_total_score)}
+    ${row("V 점수", va.vmatrix_total_score, vb.vmatrix_total_score)}
+    ${row("물리 공격력", statOf2(A.stat, "물리 공격력"), statOf2(B.stat, "물리 공격력"), (v) => Number(v).toLocaleString())}
+    ${row("마법 공격력", statOf2(A.stat, "마법 공격력"), statOf2(B.stat, "마법 공격력"), (v) => Number(v).toLocaleString())}
+    </tbody></table></div></div>`;
+  // 부위별 장비
+  const bySlot = (d) => { const m = {}; (d.item?.item_equipment || []).forEach((it) => { const k = slotKeyOf(it); (m[k] ||= []).push(it); }); return m; };
+  const sa = bySlot(A), sb = bySlot(B);
+  const slots = [...new Set([...Object.keys(sa), ...Object.keys(sb)])].sort(slotSort);
+  const cell = (it, other) => {
+    if (!it) return `<td>-</td>`;
+    const cp = Number(it.item_combat_power) || 0, ocp = Number(other?.item_combat_power) || 0;
+    const r = rateItem(it);
+    return `<td class="${cp && ocp && cp > ocp ? "win" : ""}"><div class="it">${it.item_icon ? `<img src="${esc(it.item_icon)}" alt="">` : ""}<span title="${esc(it.item_name)}">${esc(it.item_name)}</span></div>
+      <div class="score">${it.starforce_upgrade && it.starforce_upgrade !== "0" ? `★${esc(it.starforce_upgrade)}` : ""}${cp ? ` · ${korNum(cp)}` : ""}${r ? ` · <span class="rate ${r.cls}" style="margin:0;padding:1px 6px">${r.grade}</span>` : ""}</div></td>`;
+  };
+  let rows = "";
+  for (const k of slots) {
+    const n = Math.max(sa[k]?.length || 0, sb[k]?.length || 0);
+    for (let i = 0; i < n; i++) rows += `<tr><td>${esc(k)}${n > 1 ? ` ${i + 1}` : ""}</td>${cell(sa[k]?.[i], sb[k]?.[i])}${cell(sb[k]?.[i], sa[k]?.[i])}</tr>`;
+  }
+  html += `<div class="card"><h2>부위별 장비</h2><p class="bench-note">장비 전투력이 더 높은 쪽이 초록색이에요.</p>
+    <div class="scroll"><table class="tbl"><thead><tr><th>부위</th><th>${esc(A.basic.character_name)}</th><th>${esc(B.basic.character_name)}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  return html;
+}
+
+// =====================================================================
+// 직업 통계
+// =====================================================================
+let classesLoaded = false;
+async function loadClasses() {
+  if (classesLoaded) return;
+  try {
+    const { classes } = await api("/api/classes", {});
+    $("#clsSel").innerHTML = `<option value="">직업 고르기</option>` + classes.map((x) => `<option value="${esc(x.c)}">${esc(x.c)} (랭커 ${x.n}명)</option>`).join("");
+    if (currentClass && classes.some((x) => x.c === currentClass)) $("#clsSel").value = currentClass;
+    classesLoaded = true;
+  } catch { $("#clsSel").innerHTML = `<option value="">직업 목록을 못 불러왔어요</option>`; }
+}
+document.querySelector('.tabs button[data-tab="cls"]').addEventListener("click", loadClasses);
+$("#clsForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const cls = $("#clsSel").value, out = $("#clsOut");
+  if (!cls) return;
+  for (let i = 0; i < 60; i++) {
+    let d;
+    try { d = await api("/api/class-stats", { cls }); } catch (err) { out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; return; }
+    if (d.status === "building") {
+      out.innerHTML = `<div class="msg">${esc(cls)} 랭커 장비를 모으는 중이에요… (${d.done}/${d.total || "?"}) 처음 한 번만 30초쯤 걸려요.</div>`;
+      await new Promise((r) => setTimeout(r, 3000)); continue;
+    }
+    if (d.status !== "ready") { out.innerHTML = `<div class="msg">이 직업은 랭킹 표본에 없어요.</div>`; return; }
+    out.innerHTML = renderClassStats(cls, d);
+    return;
+  }
+});
+function renderClassStats(cls, d) {
+  const slots = Object.keys(d.stats).sort(slotSort);
+  const avg = (a) => (a.length ? (a.reduce((x, y) => x + y, 0) / a.length) : null);
+  const med = (a) => (a.length ? a[Math.floor(a.length / 2)] : null);
+  return `<div class="card"><h2>${esc(cls)} 랭커 장비 통계</h2>
+    <p class="bench-note">전투력 랭킹에 있는 ${esc(cls)} ${d.people}명의 장비를 모았어요 (${new Date(d.t).toLocaleDateString("ko-KR")} 기준). 하루 한 번 새로 모아요.</p>
+    <div class="xgrid">${slots.map((k) => {
+      const st = d.stats[k];
+      const tops = Object.entries(st.items).sort((a, b) => b[1].n - a[1].n).slice(0, 3);
+      const a = avg(st.star), m = med(st.cp);
+      return `<div class="xcard cstat"><div class="xh"><b>${esc(k)}</b></div>
+        <div class="xsum" style="margin-bottom:6px">${a != null ? `<span class="tag">평균 ★${a.toFixed(1)}</span>` : ""}${m ? `<span class="tag">전투력 중간값 ${korNum(m)}</span>` : ""}</div>
+        ${tops.map(([nm, x]) => { const pct = Math.round((x.n / st.n) * 100); return `<div class="top">${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ""}<span class="nm" title="${esc(nm)}">${esc(nm)}</span>
+          <div class="use"><small>${pct}%</small><div class="bar"><i style="width:${pct}%"></i></div></div></div>`; }).join("")}
+      </div>`;
+    }).join("")}</div></div>`;
+}
+
+// =====================================================================
+// 공유 링크로 들어오면 바로 조회 (?c=서버/닉네임)
+// =====================================================================
+(() => {
+  const c = new URLSearchParams(location.search).get("c");
+  if (!c) return;
+  const [w, ...rest] = c.split("/");
+  const n = rest.join("/");
+  if (n) setTimeout(() => search(n, w), 0); else setTimeout(() => search(w, ""), 0);
+})();
+
+// ===== 랭킹 =====
+const yest = new Date(Date.now() + 9 * 3600e3 - 864e5).toISOString().slice(0, 10);
+$("#rankForm").date.value = yest;
+$("#rankForm").date.max = yest;
+
+const SCORE = {
+  "combat-power": ["character_combat_power", "전투력"],
+  level: ["character_level", "레벨"],
+  union: ["union_level", "유니온 레벨"],
+  dojang: ["dojang_floor", "층"],
+  "root-of-time": ["max_damage", "최대 대미지"],
+  "kerning-m-tower": ["tower_floor", "층"],
+  achievement: ["achievement_score", "업적 점수"],
+};
+
+$("#rankForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, out = $("#rankOut");
+  out.innerHTML = `<div class="msg">불러오는 중…</div>`;
+  try {
+    const d = await api("/api/ranking", { type: f.type.value, world: f.world.value, date: f.date.value });
+    const [key, label] = SCORE[f.type.value];
+    const rows = d.ranking || [];
+    if (!rows.length) { out.innerHTML = `<div class="msg">랭킹 데이터가 없습니다.</div>`; return; }
+    out.innerHTML = `<div class="card"><table>
+      <thead><tr><th>순위</th><th>캐릭터</th><th>서버</th><th>직업</th><th>${label}</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr>
+        <td>${esc(r.ranking)}</td>
+        <td><a data-name="${esc(r.character_name)}" data-world="${esc(r.world_name)}">${esc(r.character_name)}</a></td>
+        <td>${esc(r.world_name)}</td>
+        <td>${esc(r.character_class || r.class_name || "")}</td><td>${num(r[key])}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  } catch (err) {
+    out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+  }
+});
+// 랭킹에서 이름 누르면 바로 캐릭터 조회
+$("#rankOut").addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-name]"); if (!a) return;
+  search(a.dataset.name, a.dataset.world);
+});
+</script>
+</body>
+</html>

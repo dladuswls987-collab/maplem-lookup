@@ -119,6 +119,9 @@ async function characterDetail(ocid) {
     ]);
     const detail = { ocid, basic, stat, item, guild, union };
     try { detail.history = recordDetail(detail); } catch {}
+    try {
+      rankCharacter(ocid, { name: basic.character_name, world: basic.world_name, cls: basic.character_class, lv: basic.character_level, image: basic.character_image }, item?.item_equipment);
+    } catch {}
     return detail;
 }
 
@@ -149,13 +152,14 @@ async function buildBench() {
     const step = Math.max(1, Math.floor(pool.length / BENCH_SIZE));
     const picks = pool.filter((_, i) => i % step === 0).slice(0, BENCH_SIZE);
     benchState.total = picks.length;
-    const slots = {};
+    const slots = {}, samples = [];
     let count = 0;
     for (const r of picks) {
       await sleep(1000); // 사용자 조회가 먼저 처리되도록 천천히
       try {
         const { ocid } = await nexon("/id", { world_name: r.world_name, character_name: r.character_name });
         const eq = await nexon("/character/item-equipment", { ocid });
+        samples.push({ ocid, owner: { name: r.character_name, world: r.world_name, cls: r.character_class, lv: r.character_level }, items: eq.item_equipment || [] });
         for (const it of eq.item_equipment || []) {
           const k = slotKey(it); if (!k) continue;
           const keys = k === "무기" && it.item_equipment_page_name ? [k, `무기:${it.item_equipment_page_name}`] : [k];
@@ -173,6 +177,8 @@ async function buildBench() {
       for (const v of Object.values(slots)) { v.cp.sort((a, b) => a - b); v.star.sort((a, b) => a - b); }
       bench = { t: Date.now(), count, date, slots };
       fs.writeFileSync(BENCH_FILE, JSON.stringify(bench));
+      // 기준이 정해진 뒤 표본 랭커들도 아이템 랭킹에 반영
+      for (const smp of samples) { try { rankCharacter(smp.ocid, smp.owner, smp.items); } catch {} }
     }
   } finally { benchState.building = false; }
 }
@@ -219,6 +225,7 @@ async function buildWeapon(cls) {
       try {
         const { ocid } = await nexon("/id", { world_name: r.w, character_name: r.n });
         const eq = await nexon("/character/item-equipment", { ocid });
+        try { rankCharacter(ocid, { name: r.n, world: r.w, cls: r.c }, eq.item_equipment); } catch {}
         // 직업 통계용: 부위별로 어떤 장비를 쓰는지, 스타포스·전투력
         for (const it of eq.item_equipment || []) {
           const k = slotKey(it); if (!k) continue;
@@ -303,6 +310,58 @@ async function dailyRefresh() {
 setTimeout(() => dailyRefresh().catch(() => {}), 60 * 1000);
 setInterval(() => dailyRefresh().catch(() => {}), 3600 * 1000);
 
+
+// ---- 아이템 랭킹: 부위별 최강 장비 TOP 10 + 장비 점수 캐릭터 순위 ----
+const TOP_FILE = path.join(__dirname, "item-ranking.json");
+let itemRank = { top: {}, scores: {} }; // top: {부위: [장비…]}, scores: {ocid: {...}}
+try { itemRank = JSON.parse(fs.readFileSync(TOP_FILE, "utf8")); } catch {}
+itemRank.top ||= {}; itemRank.scores ||= {};
+let rankTimer = null;
+function saveRank() {
+  clearTimeout(rankTimer);
+  rankTimer = setTimeout(() => { try { fs.writeFileSync(TOP_FILE, JSON.stringify(itemRank)); } catch {} }, 1500);
+}
+const pctTop = (arr, v) => { // 표본 안에서 상위 몇 %인지 (표본 5개 미만이면 계산 안 함)
+  if (!arr || arr.length < 5 || v == null) return null;
+  const below = arr.filter((x) => x < v).length, eq = arr.filter((x) => x === v).length;
+  return Math.max(1, Math.round((1 - (below + eq / 2) / arr.length) * 100));
+};
+// 캐릭터 한 명의 장비를 랭킹에 반영
+function rankCharacter(ocid, owner, items) {
+  if (!items?.length) return;
+  // 1) 부위별 최강 장비
+  for (const it of items) {
+    const base = slotKey(it);
+    const k = base === "무기" && it.item_equipment_page_name ? `무기 · ${it.item_equipment_page_name}` : base; // 무기는 종류별로
+    const cp = Number(it.item_combat_power) || 0;
+    if (!k || cp <= 0) continue;
+    const list = (itemRank.top[k] ||= []).filter((x) => !(x.ocid === ocid && x.name === it.item_name));
+    list.push({ ocid, name: it.item_name, icon: it.item_icon || null, grade: it.item_grade || null, star: Number(it.starforce_upgrade) || 0,
+      cp, type: k === "무기" ? it.item_equipment_page_name || null : null, owner: owner.name, world: owner.world, cls: owner.cls, t: Date.now() });
+    list.sort((a, b) => b.cp - a.cp);
+    itemRank.top[k] = list.slice(0, 10);
+  }
+  // 2) 장비 점수: 같은 부위 표본 대비 위치를 0~100점으로 바꿔 평균
+  const pts = [], cnt = { S: 0, A: 0, B: 0, C: 0 };
+  for (const it of items) {
+    const k = slotKey(it);
+    let sl = bench.slots?.[k];
+    if (k === "무기") sl = bench.slots?.[`무기:${it.item_equipment_page_name}`];
+    if (!sl) continue;
+    const cp = Number(it.item_combat_power);
+    let top = cp > 0 ? pctTop(sl.cp, cp) : null;
+    if (top == null && it.starforce_upgrade != null) top = pctTop(sl.star, Number(it.starforce_upgrade) || 0);
+    if (top == null) continue;
+    pts.push(100 - top);
+    cnt[top <= 10 ? "S" : top <= 30 ? "A" : top <= 60 ? "B" : "C"]++;
+  }
+  if (pts.length >= 5) {
+    itemRank.scores[ocid] = { ocid, name: owner.name, world: owner.world, cls: owner.cls, lv: owner.lv || null,
+      image: owner.image || null, score: Math.round(pts.reduce((a, b) => a + b, 0) / pts.length), cnt, rated: pts.length, t: Date.now() };
+  }
+  saveRank();
+}
+
 // 키 문제·한도 초과·점검 같은 오류는 "못 찾음"으로 넘기지 않고 바로 알림
 const FATAL = ["OPENAPI00005", "OPENAPI00007", "OPENAPI00011"];
 
@@ -310,6 +369,15 @@ const FATAL = ["OPENAPI00005", "OPENAPI00007", "OPENAPI00011"];
 const routes = {
   "/api/worlds": async () => ({ worlds: await getWorlds() }),
   "/api/bench": async () => ({ ...bench, state: benchState }),
+  // 아이템 랭킹
+  "/api/item-ranking": async () => ({ top: itemRank.top, benchCount: bench.count || 0, benchDate: bench.date || null }),
+  "/api/score-ranking": async (q) => {
+    const cls = q.get("cls");
+    let list = Object.values(itemRank.scores);
+    if (cls) list = list.filter((x) => x.cls === cls);
+    list.sort((a, b) => b.score - a.score || b.cnt.S - a.cnt.S);
+    return { list: list.slice(0, 100), total: Object.keys(itemRank.scores).length };
+  },
   "/api/history": async (q) => ({ points: history[q.get("ocid")]?.points || [] }),
 
   // 랭킹 표본에 있는 직업 목록 (많은 순)

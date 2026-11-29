@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>메이플M 조회</title>
+<title>메이플M 체크</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23087258'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 <style>
   /* ===== 테마 (모두 글자 대비를 높게 맞춤) ===== */
   [data-theme="clean"]  { --bg:#f4f6f9; --card:#ffffff; --ink:#151a21; --sub:#4a5563; --line:#dde2e9; --accent:#2563eb; --accent-ink:#fff; --soft:#eef2f8; --tag:#e8efff; }
@@ -244,12 +245,14 @@
     .tbl th, .tbl td { font-size:13.5px; padding:8px 5px; }
     .tbl .it span { max-width:96px; }
   }
+  .logo { display:flex; align-items:center; gap:10px; }
+  .logo svg { width:34px; height:34px; flex-shrink:0; }
   footer { text-align:center; color:var(--sub); font-size:13px; padding:20px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>메이플<span>M</span> 조회</h1>
+  <h1 class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="var(--accent-ink)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lt">메이플<span>M</span> 체크</span></h1>
   <div class="themes" id="themes"></div>
 </header>
 <main>
@@ -1120,7 +1123,11 @@ async function makeCard() {
   ctx.fillStyle = C("--bg"); ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = C("--accent"); ctx.fillRect(0, 0, W, 14);
   // 헤더
-  ctx.fillStyle = C("--ink"); ctx.font = font(800, 40); ctx.fillText("메이플M 조회", 60, 92);
+  // 로고: 체크 상자 + 이름
+  ctx.fillStyle = C("--accent"); roundRect(ctx, 60, 52, 52, 52, 13); ctx.fill();
+  ctx.strokeStyle = C("--accent-ink"); ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(74, 79); ctx.lineTo(82, 87); ctx.lineTo(98, 70); ctx.stroke();
+  ctx.fillStyle = C("--ink"); ctx.font = font(800, 40); ctx.fillText("메이플M 체크", 128, 92);
   // 캐릭터 카드
   ctx.fillStyle = C("--card"); roundRect(ctx, 40, 130, W - 80, 430, 28); ctx.fill();
   ctx.strokeStyle = C("--line"); ctx.lineWidth = 3; ctx.stroke();
